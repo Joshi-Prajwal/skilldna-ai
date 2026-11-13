@@ -37,9 +37,9 @@ This is someone else's project, worked on locally. The rules below are not optio
 - This machine has Python 3.14 only. The pinned `pydantic==2.9.2` and
   `Pillow==10.4.0` have no 3.14 wheels, so the local venv uses newer versions of
   those two. `requirements.txt` is unchanged.
-- The tests hard-code `sqlite:////tmp/...`, which does not open on Windows. Until
-  that is fixed, set `DATABASE_URL` to a temp file outside the repo for the run,
-  e.g. `DATABASE_URL="sqlite:///$TEMP/skilldna_test.db" .venv/Scripts/python -m pytest -q`.
+- `backend/tests/conftest.py` points the test database at the platform temp
+  directory (the test modules' own `/tmp` default does not open on Windows) and
+  removes the file afterwards. A `DATABASE_URL` set in the environment still wins.
 - Tesseract is not installed here: 5 OCR tests skip and
   `test_linkedin_skills_only_pdf_is_not_counted_and_explains_name_requirement`
   fails for that reason alone. Baseline on this machine: 159 passed, 5 skipped,
