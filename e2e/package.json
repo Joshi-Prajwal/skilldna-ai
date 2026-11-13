@@ -1,0 +1,15 @@
+{
+  "name": "skilldna-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser end-to-end checks for SkillDNA. Needs the backend and frontend running; see README.",
+  "scripts": {
+    "e2e": "node run.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^23.11.1"
+  },
+  "optionalDependencies": {
+    "@sparticuz/chromium": "^131.0.1"
+  }
+}

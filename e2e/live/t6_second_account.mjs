@@ -1,0 +1,25 @@
+import { open, sleep, text, waitText, clickButton, fileInputs, APP, FIXTURES, SHOTS } from "./lib.mjs";
+const { browser, page, problems } = await open();
+await page.goto(`${APP}/#/login`, { waitUntil: "networkidle0", timeout: 60000 });
+await sleep(700);
+await clickButton(page, "Create an account");
+await page.type('input[type="text"], input:not([type])', "Rahul Example");
+await page.type('input[type="email"]', `rahul${Date.now()}@gmail.com`);
+const pw = await page.$$('input[type="password"]'); await pw[0].type("TestPass123!"); await pw[1].type("TestPass123!");
+await clickButton(page, "Create my profile");
+await page.waitForFunction(() => location.hash === "#/app", { timeout: 20000 });
+await waitText(page, "Welcome back");
+const inputs = await fileInputs(page);
+await inputs[0].uploadFile(FIXTURES.otherResume);
+await waitText(page, "Found", 15000);
+await sleep(2500);
+const card = await page.evaluate(() => {
+  const el = [...document.querySelectorAll("article")].find((a) => a.innerText.toLowerCase().includes("improve plan"));
+  return el ? el.innerText.replace(/\s+/g, " ").slice(0, 160) : "(card not found)";
+});
+console.log("improve plan card:", card);
+const panel = (await text(page)).toLowerCase();
+console.log("score panel shows:", /overall skilldna score[\s\S]{0,40}13\.2\/100/.test(panel) ? "13.2/100" : "not found");
+await page.screenshot({ path: SHOTS + "/second-account-final.png" });
+console.log("page errors:", problems.pageErrors.length, "| 5xx:", problems.badResponses.length);
+await browser.close();
