@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+- Local cleanup before v3 work: uploads, the SQLite database, `.env`, the virtualenv and `node_modules` moved out of the tree; `.gitignore` now covers `.env`, `*.db`, `uploads/*`, `node_modules`, `.venv` and `dist`; added `CLAUDE.md` with working rules.
+
 ## 2.0.0 - 2026-09-23
 
 - Released the version-2 SkillDNA AI assessment workflow.
