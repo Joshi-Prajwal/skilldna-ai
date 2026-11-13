@@ -187,7 +187,7 @@ Without `ENV=production` the app runs in development mode: it falls back to a bu
 
 What the backend enforces:
 
-- **CORS:** explicit origins only; methods `GET, POST, PUT, OPTIONS`; headers `Authorization` and `Content-Type`; no cookies.
+- **CORS:** explicit origins only; methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`; headers `Authorization` and `Content-Type`; no cookies.
 - **Uploads:** 10 MB per file (`MAX_UPLOAD_MB`), checked while reading. The file type is taken from the file's first bytes, not its name or content type. PDFs must open, must not be password-protected and may have at most 15 pages (`MAX_PDF_PAGES`). Files are stored under a random server-chosen name inside `backend/uploads/`; the client's filename is kept only as a display label. A batch may hold at most 10 certificates.
 - **Rate limits, per minute:** sign-in and sign-up 10 per IP; uploads and GitHub analysis 20 per user; assistant and AI interview 30 per user. Over the limit returns `429` with a `Retry-After` header. Set `RATE_LIMIT_ENABLED=0` to turn it off (tests and the e2e suites do).
 - **Sign-in:** an unknown email and a wrong password get the same response in the same time. After 5 failed attempts for one email from one address, sign-in returns `429` for 30 seconds, doubling on each further failure up to 15 minutes.
@@ -270,6 +270,37 @@ scripts/test_postgres.sh
 Run it from `backend/` (PowerShell: `.\scripts\test_postgres.ps1`). It needs Docker: it starts a throwaway `postgres:16` container, applies the migrations, runs the whole backend suite against it, and removes the container. Add `-m postgres` to run only the PostgreSQL-specific tests. To use a database you already have, set `TEST_DATABASE_URL` to an **empty, disposable** PostgreSQL database and Docker is not needed.
 
 CI runs the same thing in the `backend-postgres` job.
+
+## Administration
+
+Admins get an **Admin** link in the header that opens `/app/admin`. Everyone else never sees the link, is sent back to their dashboard if they open the address, and gets `403` from the server on every admin request.
+
+**Making the first admin.** Set `ADMIN_EMAILS` in `backend/.env` to a comma-separated list of Gmail addresses:
+
+```env
+ADMIN_EMAILS=you@gmail.com,colleague@gmail.com
+```
+
+A listed account becomes an admin when it registers or the next time it signs in. Capitals and Gmail dots are ignored, as they are at sign-in. Removing an address from the list later does not demote anyone; use the admin page or the script for that. `python scripts/manage_user.py someone@gmail.com --role admin` also still works.
+
+**What the page shows.**
+
+- Numbers: users (active, disabled, admins), new users in the last 30 days, assessments completed (users who have a SkillDNA score), the average score, documents by source, and documents by status.
+- Charts: daily sign-ups, score distribution in the product's tiers, and the 15 most common skills.
+- **Users:** search by name or email, sort, disable or enable, make or remove an admin, delete.
+- **Submissions:** every uploaded document with its user, source, file name, size, status and any problem. Filter by status, source or user. The text and contents of documents are never sent to the admin page.
+- **Activity:** the activity log, filtered by action or user.
+
+**Rules the server enforces.**
+
+- An admin cannot demote, disable or delete their own account.
+- The last active admin cannot be demoted, disabled or deleted, from the page or from the script (the script has `--force`).
+- Every change an admin makes is written to the activity log with the admin who made it.
+- Deleting a user removes their rows from every table, including their own activity entries, and their uploaded files from disk. The log keeps one `delete` entry by the admin with the numeric user id and counts, and nothing that identifies the person. Files uploaded before this version are found by content hash; a file that another user also uploaded is left in place and counted in the response.
+
+API: `GET /admin/stats`, `GET /admin/users`, `PATCH /admin/users/{id}`, `DELETE /admin/users/{id}`, `GET /admin/submissions`, `GET /admin/activity`. Lists take `page` and `page_size` (up to 100) and return `items`, `total`, `page`, `page_size`, `pages`. Tests: `backend/tests/test_admin.py`, `frontend/src/test/admin.test.jsx`.
+
+The statistics are worked out from the documents on each request, with no cache. That is fine for a class-sized platform; it will need caching or a summary table well before tens of thousands of users.
 
 ## OCR Setup
 

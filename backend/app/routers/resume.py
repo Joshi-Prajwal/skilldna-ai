@@ -1,3 +1,5 @@
+import os
+
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 
@@ -58,7 +60,8 @@ def upload_resume(user_id: int, file: UploadFile = File(...), db: Session = Depe
     digest = sha256_of(upload.data)
     if find_counted_duplicate(db, user.id, "resume", digest):
         duplicate = Submission(user_id=user_id, source_type="resume", original_filename=name,
-                               status="duplicate", error_message=DUPLICATE_MESSAGE, content_hash=digest)
+                               status="duplicate", error_message=DUPLICATE_MESSAGE, content_hash=digest,
+                               size_bytes=len(upload.data))
         db.add(duplicate)
         db.commit()
         db.refresh(duplicate)
@@ -73,6 +76,8 @@ def upload_resume(user_id: int, file: UploadFile = File(...), db: Session = Depe
         original_filename=name,
         status="pending",
         content_hash=digest,
+        stored_filename=os.path.basename(saved_path),
+        size_bytes=len(upload.data),
     )
     db.add(submission)
     db.commit()

@@ -398,7 +398,27 @@ def test_nothing_sensitive_reaches_the_activity_log_in_a_full_session():
     assert stamps == sorted(stamps) and all(s.tzinfo is not None for s in stamps)
 
 
-def test_delete_action_is_defined_for_future_routes():
+def test_every_delete_route_is_known_and_the_user_delete_is_logged():
+    """Was a reminder that failed as soon as any DELETE route appeared. Now there is one, so
+    this pins the list (a new DELETE route must be added here and must log) and proves the
+    existing one writes a `delete` row naming the admin who did it."""
     assert activity.DELETE == "delete"
-    assert not [r for r in app.routes if "DELETE" in getattr(r, "methods", set())], \
-        "a delete route now exists: make it call log_activity(db, user, activity.DELETE, ...)"
+    delete_routes = sorted(r.path for r in app.routes if "DELETE" in getattr(r, "methods", set()))
+    assert delete_routes == ["/admin/users/{user_id}"], \
+        "a new DELETE route exists: make it call log_activity(db, user, activity.DELETE, ...) and list it here"
+
+    admin_id, admin_headers, _, _ = _account()
+    db = SessionLocal()
+    try:
+        db.query(User).filter(User.id == admin_id).one().role = "admin"
+        db.commit()
+    finally:
+        db.close()
+    victim_id, _, _, _ = _account()
+    before = len(_rows(admin_id, activity.DELETE))
+
+    assert client.delete(f"/admin/users/{victim_id}", headers=admin_headers).status_code == 200
+
+    logged = _rows(admin_id, activity.DELETE)
+    assert len(logged) == before + 1
+    assert logged[-1]["details"]["target_user_id"] == victim_id and logged[-1]["ip"] == "testclient"

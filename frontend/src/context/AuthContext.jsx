@@ -53,8 +53,13 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener("skilldna:session-expired", expired);
   }, []);
 
+  // The role comes from the server with the user (sign-in, sign-up and the check on load).
+  // It only decides what to show; the server enforces it on every admin request.
+  const role = user?.role || null;
+  const isAdmin = role === "admin";
+
   return (
-    <AuthContext.Provider value={{ user, checking, login, register, logout }}>
+    <AuthContext.Provider value={{ user, role, isAdmin, checking, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

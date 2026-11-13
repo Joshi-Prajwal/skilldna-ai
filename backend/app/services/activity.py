@@ -27,12 +27,14 @@ REGISTER = "register"
 LOGIN_SUCCESS = "login_success"
 LOGIN_FAILURE = "login_failure"
 UPLOAD = "upload"
-DELETE = "delete"            # no route deletes anything yet; reserved for when one does
+DELETE = "delete"            # DELETE /admin/users/{id}
 REPORT_VIEW = "report_view"
 MOCK_START = "mock_start"
 MOCK_FINISH = "mock_finish"
 INTERVIEW_START = "interview_start"
 INTERVIEW_FINISH = "interview_finish"
+ROLE_CHANGE = "role_change"              # promotion through ADMIN_EMAILS
+ADMIN_USER_UPDATE = "admin_user_update"  # an admin changed a user's role or active state
 
 # Set per request by app.middleware; None outside a request (scripts, tests calling services).
 current_ip: ContextVar[str | None] = ContextVar("current_ip", default=None)

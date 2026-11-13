@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { AuthContext } from "../context/authContextValue";
-import { APP_NAV } from "./nav";
+import { APP_NAV, ADMIN_NAV } from "./nav";
 
 /*
  * The one header for every signed-in page. The current page is highlighted, so the user
@@ -10,6 +10,8 @@ import { APP_NAV } from "./nav";
 export default function AppHeader({ width } = {}) {
   const auth = useContext(AuthContext);
   const user = auth?.user;
+  // Admins get one more link. Hiding it is a convenience; the server refuses non-admins anyway.
+  const items = user?.role === "admin" ? [...APP_NAV, ADMIN_NAV] : APP_NAV;
   const initial = (user?.name || user?.email || "A").trim().charAt(0).toUpperCase() || "A";
 
   return (
@@ -34,7 +36,7 @@ export default function AppHeader({ width } = {}) {
         aria-label="Main"
         className="flex min-w-0 items-center justify-center gap-4 overflow-x-auto py-1 md:gap-8"
       >
-        {APP_NAV.map((item) => (
+        {items.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

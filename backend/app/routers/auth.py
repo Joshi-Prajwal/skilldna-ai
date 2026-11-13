@@ -9,6 +9,7 @@ from app.services.account_rules import (
 )
 from app.logging_config import log
 from app.services import activity
+from app.services.admin import promote_if_listed
 from app.services.activity import log_activity
 from app.services.rate_limit import client_ip, login_guard, rate_limit, too_many_requests
 from app.utils.security import (
@@ -18,6 +19,21 @@ from app.utils.security import (
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 ACCOUNT_DISABLED = "This account has been disabled."
+TOKEN_CLOCK_SKEW_SECONDS = 5
+
+
+def _token_belongs_to(payload: dict, user: User) -> bool:
+    """A token names its user by id, and ids can be reused: SQLite hands a deleted user's id
+    to the next account. So a token must also match the account's email, and must not be
+    older than the account itself. Claims a token does not carry are not checked."""
+    email = payload.get("email")
+    if email and canonical_email(str(email)) != canonical_email(user.email):
+        return False
+    issued_at = payload.get("iat")
+    if isinstance(issued_at, (int, float)) and user.created_at is not None:
+        if issued_at < user.created_at.timestamp() - TOKEN_CLOCK_SKEW_SECONDS:
+            return False
+    return True
 
 
 def get_current_user(
@@ -42,6 +58,8 @@ def get_current_user(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=401, detail="User no longer exists")
+    if not _token_belongs_to(payload, user):
+        raise HTTPException(status_code=401, detail="Invalid or expired session")
     if not user.is_active:
         # A token issued before the account was disabled stops working immediately.
         raise HTTPException(status_code=401, detail=ACCOUNT_DISABLED)
@@ -80,6 +98,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 
     token = create_access_token(user.id, user.email)
     log_activity(db, user, activity.REGISTER)
+    promote_if_listed(db, user)  # ADMIN_EMAILS bootstrap
     return {"token": token, "user": user}
 
 
@@ -127,6 +146,7 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     token = create_access_token(user.id, user.email)
     log.info("login_succeeded", extra={"user_id": user.id})
     log_activity(db, user, activity.LOGIN_SUCCESS)
+    promote_if_listed(db, user)  # ADMIN_EMAILS bootstrap
     return {"token": token, "user": user}
 
 

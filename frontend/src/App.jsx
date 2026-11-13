@@ -6,6 +6,7 @@ import { useLocation } from "react-router-dom";
 import { ToastProvider } from "./ui/Toast";
 import ErrorBoundary from "./ui/ErrorBoundary";
 import HelpBot from "./components/HelpBot";
+import AdminRoute from "./layout/AdminRoute";
 
 const Landing = lazy(() => import("./pages/Landing"));
 const Login = lazy(() => import("./pages/Login"));
@@ -14,6 +15,7 @@ const MockExam = lazy(() => import("./pages/MockExam"));
 const Plan = lazy(() => import("./pages/Plan"));
 const Daily = lazy(() => import("./pages/Daily"));
 const Profile = lazy(() => import("./pages/Profile"));
+const Admin = lazy(() => import("./pages/Admin"));
 
 function ProtectedRoute({ children }) {
   const { user, checking } = useAuth();
@@ -81,6 +83,14 @@ export default function App() {
                 <ProtectedRoute>
                   <Profile />
                 </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/app/admin"
+              element={
+                <AdminRoute>
+                  <Admin />
+                </AdminRoute>
               }
             />
             <Route

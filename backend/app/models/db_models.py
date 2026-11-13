@@ -60,6 +60,8 @@ class Submission(Base):
     error_message = Column(Text, nullable=True)
     detected_name = Column(String, nullable=True)  # name read from this document
     content_hash = Column(String, nullable=True, index=True)  # SHA-256 of the uploaded file
+    stored_filename = Column(String, nullable=True)  # name inside backend/uploads; NULL if nothing was stored
+    size_bytes = Column(Integer, nullable=True)  # size of the uploaded file; NULL for uploads before this column
     created_at = Column(UTCDateTime, default=utc_now)
 
     user = relationship("User", back_populates="submissions")

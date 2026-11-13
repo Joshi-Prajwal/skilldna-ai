@@ -6,3 +6,6 @@ export const APP_NAV = [
   { to: "/app/mock", label: "Mock test" },
   { to: "/app/profile", label: "Profile" },
 ];
+
+/** Shown after the list above, to admins only. */
+export const ADMIN_NAV = { to: "/app/admin", label: "Admin" };

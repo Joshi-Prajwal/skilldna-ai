@@ -75,12 +75,12 @@ def test_cors_is_never_a_wildcard():
 def test_cors_allows_only_the_methods_and_headers_the_frontend_uses():
     r = _preflight(ALLOWED_ORIGIN)
     methods = {m.strip() for m in r.headers["access-control-allow-methods"].split(",")}
-    assert methods == {"GET", "POST", "PUT", "OPTIONS"}
+    assert methods == {"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}
     allowed = {h.strip().lower() for h in r.headers["access-control-allow-headers"].split(",")}
     assert {"authorization", "content-type"} <= allowed
     assert "x-evil" not in allowed
 
-    for method in ("DELETE", "PATCH"):
+    for method in ("TRACE", "CONNECT", "PROPFIND"):
         assert _preflight(ALLOWED_ORIGIN, method=method).status_code == 400
     assert _preflight(ALLOWED_ORIGIN, headers="x-evil").status_code == 400
 

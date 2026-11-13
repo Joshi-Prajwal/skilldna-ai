@@ -106,7 +106,8 @@ def _handle_file(user: User, file: UploadFile, source_type: str, parser_fn, db: 
     digest = sha256_of(data)
     if find_counted_duplicate(db, user.id, source_type, digest):
         duplicate = Submission(user_id=user.id, source_type=source_type, original_filename=name,
-                               status="duplicate", error_message=DUPLICATE_MESSAGE, content_hash=digest)
+                               status="duplicate", error_message=DUPLICATE_MESSAGE, content_hash=digest,
+                               size_bytes=len(data))
         db.add(duplicate)
         db.commit()
         db.refresh(duplicate)
@@ -114,7 +115,8 @@ def _handle_file(user: User, file: UploadFile, source_type: str, parser_fn, db: 
 
     saved_path = store(upload, UPLOAD_DIR)
     submission = Submission(user_id=user.id, source_type=source_type, original_filename=name,
-                            status="pending", content_hash=digest)
+                            status="pending", content_hash=digest,
+                            stored_filename=os.path.basename(saved_path), size_bytes=len(data))
     db.add(submission)
     db.commit()
     db.refresh(submission)

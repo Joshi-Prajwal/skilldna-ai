@@ -16,7 +16,5 @@ def get_skilldna_report(user_id: int, db: Session = Depends(get_db), _=Depends(a
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    # Logged before the report is built: build_report() leaves unsaved score objects on the
-    # session, and log_activity() commits. In this order nothing but the log row is written.
     log_activity(db, user_id, activity.REPORT_VIEW)
     return build_report(db, user_id)

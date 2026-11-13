@@ -179,4 +179,16 @@ A new upload route must go through `upload_guard`. A new route that calls an LLM
 - **Roles and disabled accounts:** `users.role` is `user` or `admin` (enforced by a check constraint); `users.is_active` false blocks sign-in (403 after a correct password) and makes existing tokens fail with 401 in `get_current_user`.
 - **Tests on PostgreSQL:** `scripts/test_postgres.sh` runs the whole suite against a throwaway `postgres:16`. Tests marked `@pytest.mark.postgres` only run there.
 
+## 10. Administration
+
+- **Access:** `require_admin` in `routers/admin.py` is a dependency of the router itself, so a route added there cannot forget it. It builds on `get_current_user`: 401 for no or bad token or a disabled account, 403 for a signed-in non-admin. The frontend hides the link and guards the route (`layout/AdminRoute.jsx`), but that is presentation only.
+- **Rules:** `services/admin.py` holds them, and both the API and `scripts/manage_user.py` call the same functions. `ensure_admin_remains` keeps at least one active admin; `update_user` and `delete_user` refuse changes to the acting admin's own account.
+- **Bootstrap:** `ADMIN_EMAILS`, compared with `canonical_email`. `promote_if_listed` runs after registration and after a successful sign-in. It only ever promotes.
+- **Statistics:** `platform_stats` reads `extracted_skills` joined to processed submissions and scores each user with `score_evidence`, the same pure function the report uses. Dates are grouped in Python, so SQLite and PostgreSQL give the same answer. The `skill_scores` table is not read by anything and is no longer written.
+- **Scoring is pure:** `compute_scores_for_user` returns `SkillResult` values and never touches the session. Do not add computed scores to a session again; any later commit in the request would save them.
+- **Documents:** the submission list selects metadata columns only, so `raw_text` is never loaded. Error messages are cut to 300 characters.
+- **Uploaded files:** each upload records `stored_filename` and `size_bytes` (migration `0003`). Deleting a user commits the database changes first and removes files second.
+- **Tokens:** a token must match its account's email and must not be older than the account. SQLite reuses the id of a deleted user for the next sign-up, so the id alone is not enough.
+- **Frontend:** `pages/Admin.jsx` uses the `ui/` primitives. `components/AdminCharts.jsx` is a separate lazy chunk, so Recharts is only downloaded when an admin opens the page. Charts skip animation under `prefers-reduced-motion` and carry a text summary.
+
 Limits: no camera or face analysis is performed; a browser cannot prove who is answering. The AI features are only as good as the model configured, and run without one in rule-based mode.

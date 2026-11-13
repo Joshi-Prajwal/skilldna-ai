@@ -9,7 +9,7 @@ from app.database import check_connection
 from app.db_bootstrap import bootstrap
 from app.logging_config import log
 from app.middleware import install_middleware
-from app.routers import users, resume, github, ocr_uploads, report, auth, mock, plan, daily, reminders, interview, assistant, profile
+from app.routers import users, resume, github, ocr_uploads, report, auth, mock, plan, daily, reminders, interview, assistant, profile, admin
 
 # Schema: Alembic migrations in development, nothing in production (the container entrypoint
 # migrates first), create_all under pytest. See app/db_bootstrap.py and DB_BOOTSTRAP.
@@ -32,7 +32,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_origins),
     allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
     expose_headers=["Retry-After", "X-Request-ID"],
     max_age=600,
@@ -51,6 +51,7 @@ app.include_router(reminders.router)
 app.include_router(interview.router)
 app.include_router(assistant.router)
 app.include_router(profile.router)
+app.include_router(admin.router)
 
 log.info("startup", extra={"env": settings.env, "version": __version__, "cors_origins": list(settings.cors_origins)})
 

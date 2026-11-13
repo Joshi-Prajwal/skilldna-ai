@@ -24,7 +24,7 @@ from app.db_bootstrap import (
 from app.models.db_models import ActivityLog, Submission, User
 
 BACKEND = Path(__file__).resolve().parent.parent
-HEAD = "0002_production_schema"
+HEAD = "0003_submission_files"
 STRONG = "k" * 48
 
 
@@ -57,7 +57,7 @@ def _columns(url, table):
 def test_head_is_the_latest_migration():
     assert head_revision() == HEAD
     script = ScriptDirectory.from_config(alembic_config())
-    assert [r.revision for r in script.walk_revisions()] == [HEAD, BASELINE_REVISION]
+    assert [r.revision for r in script.walk_revisions()] == [HEAD, "0002_production_schema", BASELINE_REVISION]
 
 
 def test_upgrade_on_an_empty_database_creates_every_table(tmp_path):

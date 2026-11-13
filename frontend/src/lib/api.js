@@ -93,7 +93,27 @@ export const auth = {
   getToken,
 };
 
+// Builds "?a=1&b=2" from an object, leaving out empty values.
+function queryString(params = {}) {
+  const pairs = Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== "");
+  if (!pairs.length) return "";
+  return "?" + pairs.map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join("&");
+}
+
 export const api = {
+  // Administration. The server answers 403 to anyone who is not an admin.
+  adminStats: () => request("/admin/stats"),
+  adminUsers: (params) => request(`/admin/users${queryString(params)}`),
+  adminUpdateUser: (userId, changes) =>
+    request(`/admin/users/${userId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(changes),
+    }),
+  adminDeleteUser: (userId) => request(`/admin/users/${userId}`, { method: "DELETE" }),
+  adminSubmissions: (params) => request(`/admin/submissions${queryString(params)}`),
+  adminActivity: (params) => request(`/admin/activity${queryString(params)}`),
+
   createUser: (name, email) =>
     request("/users", {
       method: "POST",

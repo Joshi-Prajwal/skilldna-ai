@@ -11,7 +11,7 @@ export default defineConfig({
     proxy: Object.fromEntries(
       // Every backend route prefix. A missing prefix sends the request to the Vite server,
       // which answers with index.html, so the page shows a JSON parse error instead of data.
-      ['/health', '/auth', '/users', '/resume', '/github', '/ocr', '/report', '/mock', '/plan', '/daily', '/reminders', '/interview', '/assistant', '/profile']
+      ['/health', '/auth', '/users', '/resume', '/github', '/ocr', '/report', '/mock', '/plan', '/daily', '/reminders', '/interview', '/assistant', '/profile', '/admin']
         .map((prefix) => [prefix, 'http://localhost:8000']),
     ),
   },

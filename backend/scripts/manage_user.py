@@ -8,6 +8,7 @@ Run from backend/:
     python scripts/manage_user.py someone@gmail.com --enable
 
 A disabled user cannot sign in, and tokens already issued to them stop working at once.
+The last active admin cannot be demoted or disabled unless you add --force.
 """
 import argparse
 import sys
@@ -18,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.database import SessionLocal  # noqa: E402
 from app.models.db_models import USER_ROLES, User  # noqa: E402
 from app.services.account_rules import canonical_email  # noqa: E402
+from app.services.admin import AdminRuleError, ensure_admin_remains  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -28,6 +30,8 @@ def main(argv: list[str] | None = None) -> int:
     state.add_argument("--disable", action="store_true")
     state.add_argument("--enable", action="store_true")
     parser.add_argument("--show", action="store_true", help="print the account and change nothing")
+    parser.add_argument("--force", action="store_true",
+                        help="allow a change that leaves the platform with no active admin")
     args = parser.parse_args(argv)
 
     db = SessionLocal()
@@ -36,6 +40,12 @@ def main(argv: list[str] | None = None) -> int:
         if not user:
             print(f"No account found for {args.email}.", file=sys.stderr)
             return 1
+        if not args.show and not args.force:
+            try:
+                ensure_admin_remains(db, user, role=args.role, is_active=False if args.disable else None)
+            except AdminRuleError as e:
+                print(f"Refused: {e} (use --force to do it anyway)", file=sys.stderr)
+                return 2
         if args.role:
             user.role = args.role
         if args.disable:

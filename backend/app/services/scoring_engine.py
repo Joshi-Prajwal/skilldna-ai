@@ -16,6 +16,7 @@ Aggregation rule (deliberately simple and explainable, not a black box):
     "noisy-OR" so 2-3 medium-confidence sources compound meaningfully
 """
 from collections import defaultdict
+from dataclasses import dataclass, field
 
 # Each source contributes a weighted share toward the 100-point total.
 SOURCE_KEYS = ["resume", "github", "linkedin", "certificate"]
@@ -27,7 +28,19 @@ SOURCE_WEIGHTS = {
 }
 SOURCE_MAX = sum(SOURCE_WEIGHTS.values())
 from sqlalchemy.orm import Session
-from app.models.db_models import Submission, ExtractedSkill, SkillScore
+from app.models.db_models import Submission
+
+
+@dataclass(frozen=True)
+class SkillResult:
+    """One computed skill score. A plain value: it is never attached to a database session,
+    so computing a report can never write anything. Has the same attributes the old
+    SkillScore rows had (skill_name, category, score, sources), so callers are unchanged."""
+    skill_name: str
+    category: str | None
+    score: float
+    sources: list[str] = field(default_factory=list)
+    user_id: int | None = None
 
 
 def _noisy_or(confidences: list[float]) -> float:
@@ -37,43 +50,53 @@ def _noisy_or(confidences: list[float]) -> float:
     return 1 - prob_none
 
 
-def compute_scores_for_user(db: Session, user_id: int) -> list[SkillScore]:
+def score_evidence(rows, user_id: int | None = None) -> list[SkillResult]:
+    """Pure scoring. `rows` is an iterable of (skill_name, category, confidence, source_type)
+    taken from counted (status 'processed') submissions, in submission order."""
+    # skill_name -> list of (confidence, source_type)
+    evidence_map: dict[str, list[tuple[float, str]]] = defaultdict(list)
+    category_map: dict[str, str] = {}
+    for skill_name, category, confidence, source_type in rows:
+        evidence_map[skill_name].append((confidence, source_type))
+        category_map[skill_name] = category
+
+    results = []
+    for skill_name, evidence in evidence_map.items():
+        confidences = [c for c, _ in evidence]
+        results.append(SkillResult(
+            skill_name=skill_name,
+            category=category_map.get(skill_name),
+            score=round(_noisy_or(confidences) * 100, 1),
+            sources=sorted(set(s for _, s in evidence)),
+            user_id=user_id,
+        ))
+    return results
+
+
+def compute_scores_for_user(db: Session, user_id: int) -> list[SkillResult]:
+    """Read this user's counted evidence and score it. Reads only.
+
+    History: the first version deleted and re-inserted skill_scores rows on every read, and
+    concurrent reads raced on it. The second built SkillScore objects and added them to the
+    session "without saving", but any later commit in the same request saved them anyway, so
+    the table grew on every plan, profile or daily view. Now nothing touches the session.
+    The skill_scores table is no longer written or read by the app.
+    """
     submissions = (
         db.query(Submission)
         .filter(Submission.user_id == user_id, Submission.status == "processed")
         .all()
     )
+    rows = [(skill.skill_name, skill.category, skill.confidence, sub.source_type)
+            for sub in submissions for skill in sub.extracted_skills]
+    return score_evidence(rows, user_id=user_id)
 
-    # skill_name -> list of (confidence, source_type)
-    evidence_map: dict[str, list[tuple[float, str]]] = defaultdict(list)
-    category_map: dict[str, str] = {}
 
-    for sub in submissions:
-        for skill in sub.extracted_skills:
-            evidence_map[skill.skill_name].append((skill.confidence, sub.source_type))
-            category_map[skill.skill_name] = skill.category
-
-    # Pure computation. Report reads must never write: the old version deleted and
-    # re-inserted this user's rows on every GET, and concurrent reads raced on it
-    # ("Could not refresh instance" -> HTTP 500 under load). Nothing reads the
-    # stored SkillScore rows, so they are no longer persisted.
-
-    new_scores = []
-    for skill_name, evidence in evidence_map.items():
-        confidences = [c for c, _ in evidence]
-        sources = sorted(set(s for _, s in evidence))
-        score = round(_noisy_or(confidences) * 100, 1)
-        skill_score = SkillScore(
-            user_id=user_id,
-            skill_name=skill_name,
-            category=category_map.get(skill_name),
-            score=score,
-            sources=sources,
-        )
-        db.add(skill_score)
-        new_scores.append(skill_score)
-
-    return new_scores
+def overall_score(scores: list) -> float:
+    """The headline SkillDNA score (0-100) for a list of skill results. 0.0 if there are none."""
+    if not scores:
+        return 0.0
+    return round(sum(_source_scores(scores).values()), 1)
 
 
 TIER_THRESHOLDS = [

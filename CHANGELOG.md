@@ -26,6 +26,16 @@ All notable changes to this project will be documented in this file.
   - `docker-compose.yml` runs PostgreSQL 16 with a healthcheck and volume; the backend image migrates before it starts. The old SQLite volume is no longer used and its data is not copied.
   - `scripts/test_postgres.sh` / `.ps1`, a `postgres` pytest marker, and a `backend-postgres` CI job. **Not run on the development machine (no Docker or PostgreSQL there).**
   - New dependencies: `alembic==1.20.1`, `psycopg[binary]==3.2.13`.
+- Administration module (FR10):
+  - **Fixed:** `compute_scores_for_user` no longer adds score objects to the database session. Viewing the plan, profile or daily challenge used to save them, which is how `skill_scores` reached 1,488 rows for 4 users. Existing rows are left in place; the table is no longer written or read.
+  - **Fixed:** a signed-in token is now also checked against the account's email and creation time. SQLite reuses a deleted user's id, so an old token could otherwise have matched the next account created.
+  - `GET /admin/stats`, `GET /admin/users`, `PATCH /admin/users/{id}`, `DELETE /admin/users/{id}`, `GET /admin/submissions`, `GET /admin/activity`. Admin only: 401 unauthenticated, 403 for normal users.
+  - `ADMIN_EMAILS` promotes listed accounts at registration or next sign-in.
+  - An admin cannot demote, disable or delete themselves; the last active admin cannot be removed (also enforced in `scripts/manage_user.py`, with `--force`). Every admin change is logged.
+  - Migration `0003_submission_files`: `submissions.stored_filename` and `submissions.size_bytes`, recorded on new uploads.
+  - Frontend: `/app/admin` (admins only), an Admin link in the header for admins, stat tiles, three lazy-loaded charts, and Users, Submissions and Activity tabs.
+  - **Changed:** CORS now also allows `PATCH` and `DELETE`, which the admin page uses.
+  - Tests changed because the facts they asserted changed: the CORS method list, the migration head, and the delete-route reminder (now a check that the one DELETE route logs).
 
 ## 2.0.0 - 2026-09-23
 
