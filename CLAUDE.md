@@ -42,8 +42,14 @@ This is someone else's project, worked on locally. The rules below are not optio
   removes the file afterwards. A `DATABASE_URL` set in the environment still wins.
 - Tesseract is not installed here: 5 OCR tests skip and
   `test_linkedin_skills_only_pdf_is_not_counted_and_explains_name_requirement`
-  fails for that reason alone. Baseline on this machine: 292 passed, 5 skipped,
-  1 failed (298 collected). With Tesseract installed, expect 298 passed.
+  fails for that reason alone. Baseline on this machine: 397 passed, 15 skipped,
+  1 failed (413 collected). The other 10 skips are the PostgreSQL-only tests.
+- No Docker and no PostgreSQL on this machine. `scripts/test_postgres.sh`, the
+  compose file, the Dockerfile start command and the `backend-postgres` CI job
+  have never been run. Say so whenever a change depends on them.
+- Schema changes need an Alembic migration (`alembic revision --autogenerate`
+  from `backend/`, then review the file). Tests build tables with `create_all`;
+  run `DB_BOOTSTRAP=migrate` with a temp `DATABASE_URL` to test on migrations.
 - The rate limiter is off under pytest (`tests/conftest.py`); use the
   `rate_limits` fixture in a test that needs it on. Start the backend with
   `RATE_LIMIT_ENABLED=0` for the e2e suites.

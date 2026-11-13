@@ -5,23 +5,53 @@
 #
 # Frontend: http://localhost:5173
 # Backend:  http://localhost:8000  (docs at /docs)
+#
+# The database is PostgreSQL 16, kept in the skilldna-pgdata volume. The backend
+# waits until it is healthy, applies the migrations, then starts.
+# (Running the backend without Docker still uses SQLite; nothing to set up.)
+#
+# Earlier versions of this file kept a SQLite database in a volume called
+# skilldna-data. That volume is no longer used and is left untouched; its data
+# is not copied into PostgreSQL.
 
 services:
+  db:
+    image: postgres:16
+    environment:
+      - POSTGRES_USER=skilldna
+      # Change this for anything but local use. Letters and digits only keep the
+      # DATABASE_URL below valid; other characters must be percent-encoded there.
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-skilldna-local-only}
+      - POSTGRES_DB=skilldna
+    volumes:
+      - skilldna-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skilldna -d skilldna"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    # Not published to the host. To inspect it: docker compose exec db psql -U skilldna
+
   backend:
     build: ./backend
     ports:
       - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
       # Set ENV=production (with a real SECRET_KEY and your frontend's origin in
       # CORS_ORIGINS) for a real deployment; the backend refuses to start otherwise.
       - ENV=${ENV:-development}
-      - DATABASE_URL=sqlite:////app/data/skilldna.db
+      - DATABASE_URL=postgresql://skilldna:${POSTGRES_PASSWORD:-skilldna-local-only}@db:5432/skilldna
       - SECRET_KEY=${SECRET_KEY:-dev-secret-change-me-in-production}
       - GITHUB_TOKEN=${GITHUB_TOKEN:-}
       - CORS_ORIGINS=http://localhost:5173
     volumes:
-      - skilldna-data:/app/data
       - skilldna-uploads:/app/uploads
+    # The image's start command runs `python -m app.db_bootstrap` first: it waits for the
+    # database to accept connections (on top of the healthcheck above) and migrates to head.
 
   frontend:
     build:
@@ -34,5 +64,5 @@ services:
       - backend
 
 volumes:
-  skilldna-data:
+  skilldna-pgdata:
   skilldna-uploads:

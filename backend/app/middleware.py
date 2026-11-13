@@ -7,6 +7,8 @@ from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.logging_config import log
+from app.services.activity import current_ip
+from app.services.rate_limit import client_ip
 
 # The API only ever returns JSON, so nothing needs to load, run or be framed.
 API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
@@ -41,6 +43,7 @@ def install_middleware(app: FastAPI) -> None:
     async def harden_and_log(request: Request, call_next):
         request_id = uuid.uuid4().hex[:16]
         started = time.perf_counter()
+        current_ip.set(client_ip(request))  # read by log_activity; scoped to this request
 
         # Cheap early refusal for bodies that declare themselves far too large. The per-file
         # limit is enforced again while each upload is read, so a missing or false

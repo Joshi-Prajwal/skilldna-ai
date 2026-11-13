@@ -19,8 +19,12 @@ COPY . .
 # to /usr/bin/tesseract, which is already on PATH inside this image, so
 # pytesseract finds it automatically. (TESSERACT_CMD only matters for local
 # Windows dev, where PATH often isn't set up by the installer.)
+# Default for running this image on its own. docker-compose.yml overrides it with PostgreSQL.
 ENV DATABASE_URL=sqlite:////app/data/skilldna.db
 RUN mkdir -p /app/data /app/uploads
 
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Wait for the database, apply the Alembic migrations (`alembic upgrade head`, plus adoption
+# of a pre-Alembic database), then start the server. If the migration fails the container
+# exits instead of serving a half-migrated schema.
+CMD ["sh", "-c", "python -m app.db_bootstrap && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]

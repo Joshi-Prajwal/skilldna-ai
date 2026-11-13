@@ -16,6 +16,10 @@ from pathlib import Path
 # test_hardening_limits.py switches it on for the tests that exercise it.
 os.environ.setdefault("RATE_LIMIT_ENABLED", "0")
 os.environ.setdefault("LOG_LEVEL", "DEBUG")
+# Tables come straight from the models here (fast, and what the existing suites assume).
+# The migrations themselves are tested in test_db_migrations.py, which also fails if they
+# and the models ever disagree. scripts/test_postgres.sh sets DB_BOOTSTRAP=migrate.
+os.environ.setdefault("DB_BOOTSTRAP", "create_all")
 
 _db_path = None
 if "DATABASE_URL" not in os.environ:
@@ -39,6 +43,18 @@ def pytest_sessionfinish(session, exitstatus):
 
 
 import pytest  # noqa: E402
+
+ON_POSTGRES = os.environ["DATABASE_URL"].lower().startswith(("postgres://", "postgresql"))
+
+
+def pytest_collection_modifyitems(config, items):
+    """Tests marked `postgres` need a real PostgreSQL. On SQLite they are skipped, visibly."""
+    if ON_POSTGRES:
+        return
+    skip = pytest.mark.skip(reason="needs PostgreSQL: run scripts/test_postgres.sh")
+    for item in items:
+        if "postgres" in item.keywords:
+            item.add_marker(skip)
 
 
 @pytest.fixture(autouse=True)

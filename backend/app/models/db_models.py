@@ -11,10 +11,16 @@ the scorer.
 """
 from datetime import datetime, timezone
 from sqlalchemy import (
-    Column, Integer, String, Float, DateTime, ForeignKey, Text, JSON, Boolean, UniqueConstraint
+    CheckConstraint, Column, Integer, String, Float, ForeignKey, Text, JSON, Boolean, UniqueConstraint, true
 )
 from sqlalchemy.orm import relationship
 from app.database import Base
+from app.models.types import UTCDateTime
+
+# Every schema change here needs a migration: `alembic revision --autogenerate -m "..."`
+# from backend/. tests/test_db_migrations.py fails if the models and migrations disagree.
+
+USER_ROLES = ("user", "admin")
 
 
 def utc_now():
@@ -23,6 +29,7 @@ def utc_now():
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (CheckConstraint("role IN ('user', 'admin')", name="ck_users_role"),)
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False)
@@ -31,7 +38,9 @@ class User(Base):
     target_role = Column(String, nullable=True)  # chosen (or recommended) role for the plan
     assistant_context = Column(Boolean, default=True, nullable=False)  # let the assistant use this user's progress
     hashed_password = Column(String, nullable=True)  # nullable for pre-auth rows created before this column existed
-    created_at = Column(DateTime, default=utc_now)
+    role = Column(String(20), nullable=False, default="user", server_default="user")  # user | admin
+    is_active = Column(Boolean, nullable=False, default=True, server_default=true())  # False: cannot sign in, tokens rejected
+    created_at = Column(UTCDateTime, default=utc_now)
 
     submissions = relationship("Submission", back_populates="user", cascade="all, delete-orphan")
     scores = relationship("SkillScore", back_populates="user", cascade="all, delete-orphan")
@@ -43,15 +52,15 @@ class Submission(Base):
     __tablename__ = "submissions"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     source_type = Column(String, nullable=False)  # resume | github | linkedin | certificate
     original_filename = Column(String, nullable=True)
     raw_text = Column(Text, nullable=True)  # extracted text (OCR/pdf/API dump)
-    status = Column(String, default="pending")  # pending | processed | failed
+    status = Column(String, default="pending", index=True)  # pending | processed | failed | duplicate | superseded | name_*
     error_message = Column(Text, nullable=True)
     detected_name = Column(String, nullable=True)  # name read from this document
     content_hash = Column(String, nullable=True, index=True)  # SHA-256 of the uploaded file
-    created_at = Column(DateTime, default=utc_now)
+    created_at = Column(UTCDateTime, default=utc_now)
 
     user = relationship("User", back_populates="submissions")
     extracted_skills = relationship("ExtractedSkill", back_populates="submission", cascade="all, delete-orphan")
@@ -64,7 +73,7 @@ class ExtractedSkill(Base):
     __tablename__ = "extracted_skills"
 
     id = Column(Integer, primary_key=True, index=True)
-    submission_id = Column(Integer, ForeignKey("submissions.id"), nullable=False)
+    submission_id = Column(Integer, ForeignKey("submissions.id"), nullable=False, index=True)
     skill_name = Column(String, nullable=False, index=True)
     category = Column(String, nullable=True)  # e.g. "Programming Language", "Framework", "Soft Skill"
     confidence = Column(Float, default=0.5)  # 0-1
@@ -80,12 +89,12 @@ class SkillScore(Base):
     __tablename__ = "skill_scores"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     skill_name = Column(String, nullable=False, index=True)
     category = Column(String, nullable=True)
     score = Column(Float, nullable=False)  # 0-100
     sources = Column(JSON, nullable=True)  # list of source_types that contributed
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    updated_at = Column(UTCDateTime, default=utc_now, onupdate=utc_now)
 
     user = relationship("User", back_populates="scores")
 
@@ -99,7 +108,7 @@ class MockSession(Base):
     __tablename__ = "mock_sessions"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     kind = Column(String, nullable=False)  # test | interview
     role = Column(String, nullable=False)
     status = Column(String, default="active")  # active | submitted | terminated
@@ -107,9 +116,9 @@ class MockSession(Base):
     answers = Column(JSON, default=dict)  # question_id -> answer text / option index
     violations = Column(JSON, default=list)  # [{"type": ..., "at": iso8601}]
     time_limit_seconds = Column(Integer, nullable=False)
-    started_at = Column(DateTime, nullable=False)  # naive UTC
-    deadline_at = Column(DateTime, nullable=False)  # naive UTC, enforced server-side
-    ended_at = Column(DateTime, nullable=True)
+    started_at = Column(UTCDateTime, nullable=False)
+    deadline_at = Column(UTCDateTime, nullable=False)  # enforced server-side
+    ended_at = Column(UTCDateTime, nullable=True)
     result = Column(JSON, nullable=True)
     integrity_points = Column(Float, default=0.0, nullable=False)
     integrity_flags = Column(JSON, default=list)
@@ -126,7 +135,7 @@ class PlanTask(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     task_key = Column(String, nullable=False)
     done = Column(Boolean, default=False, nullable=False)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    updated_at = Column(UTCDateTime, default=utc_now, onupdate=utc_now)
 
 
 class DailyAttempt(Base):
@@ -136,13 +145,13 @@ class DailyAttempt(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    day = Column(String, nullable=False)  # YYYY-MM-DD, UTC
+    day = Column(String, nullable=False, index=True)  # YYYY-MM-DD, UTC
     challenge_id = Column(String, nullable=False)
     skill = Column(String, nullable=False)
     answer_index = Column(Integer, nullable=False)
     correct = Column(Boolean, nullable=False)
     points = Column(Integer, default=0, nullable=False)
-    created_at = Column(DateTime, default=utc_now)
+    created_at = Column(UTCDateTime, default=utc_now)
 
 
 class PlanBaseline(Base):
@@ -155,7 +164,7 @@ class PlanBaseline(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     skill_key = Column(String, nullable=False)  # lowercase skill name
     baseline_score = Column(Float, nullable=False, default=0.0)
-    captured_at = Column(DateTime, default=utc_now)
+    captured_at = Column(UTCDateTime, default=utc_now)
 
 
 class ReminderSetting(Base):
@@ -164,7 +173,7 @@ class ReminderSetting(Base):
 
     user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
     email_opt_in = Column(Boolean, default=False, nullable=False)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    updated_at = Column(UTCDateTime, default=utc_now, onupdate=utc_now)
 
 
 class PlanSnapshot(Base):
@@ -193,7 +202,7 @@ class PhaseAttempt(Base):
     phase_index = Column(Integer, nullable=False)
     score = Column(Float, nullable=False)
     passed = Column(Boolean, nullable=False, default=False)
-    created_at = Column(DateTime, default=utc_now)
+    created_at = Column(UTCDateTime, default=utc_now)
 
 
 class InterviewSession(Base):
@@ -206,8 +215,8 @@ class InterviewSession(Base):
     status = Column(String, default="active", nullable=False)  # active | finished
     state = Column(JSON, default=dict)
     overall = Column(Float, nullable=True)
-    started_at = Column(DateTime, default=utc_now)
-    finished_at = Column(DateTime, nullable=True)
+    started_at = Column(UTCDateTime, default=utc_now)
+    finished_at = Column(UTCDateTime, nullable=True)
     integrity_points = Column(Float, default=0.0, nullable=False)
     integrity_flags = Column(JSON, default=list)
     end_reason = Column(String, nullable=True)
@@ -221,4 +230,18 @@ class AnswerFingerprint(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     fingerprint = Column(String, nullable=False, index=True)
     source = Column(String, nullable=False)  # interview
-    created_at = Column(DateTime, default=utc_now)
+    created_at = Column(UTCDateTime, default=utc_now)
+
+
+class ActivityLog(Base):
+    """Audit trail: who did what, when, from where. Written only through
+    app.services.activity.log_activity, which strips anything sensitive from `details`."""
+    __tablename__ = "activity_logs"
+
+    id = Column(Integer, primary_key=True)
+    # Nullable: a failed sign-in for an unknown email has no user. Kept (as NULL) if the user is deleted.
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    action = Column(String(64), nullable=False, index=True)
+    details = Column(JSON, nullable=True)
+    ip = Column(String(64), nullable=True)
+    created_at = Column(UTCDateTime, nullable=False, default=utc_now, index=True)

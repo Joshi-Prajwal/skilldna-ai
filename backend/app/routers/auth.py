@@ -8,12 +8,16 @@ from app.services.account_rules import (
     canonical_email, normalise_gmail, password_problems, validate_full_name,
 )
 from app.logging_config import log
+from app.services import activity
+from app.services.activity import log_activity
 from app.services.rate_limit import client_ip, login_guard, rate_limit, too_many_requests
 from app.utils.security import (
     DUMMY_PASSWORD_HASH, hash_password, verify_password, create_access_token, decode_access_token,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+ACCOUNT_DISABLED = "This account has been disabled."
 
 
 def get_current_user(
@@ -38,6 +42,9 @@ def get_current_user(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=401, detail="User no longer exists")
+    if not user.is_active:
+        # A token issued before the account was disabled stops working immediately.
+        raise HTTPException(status_code=401, detail=ACCOUNT_DISABLED)
     return user
 
 
@@ -72,6 +79,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     db.refresh(user)
 
     token = create_access_token(user.id, user.email)
+    log_activity(db, user, activity.REGISTER)
     return {"token": token, "user": user}
 
 
@@ -92,6 +100,7 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     # caller learns nothing about whether the account exists or the password was right.
     wait = login_guard.retry_after(canonical, ip)
     if wait:
+        log_activity(db, None, activity.LOGIN_FAILURE, {"reason": "locked_out"})
         raise too_many_requests(wait, LOGIN_LOCKED)
 
     user = db.query(User).filter(User.email_canonical == canonical).first()
@@ -102,11 +111,22 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     if not user or not user.hashed_password or not password_ok:
         lockout = login_guard.record_failure(canonical, ip)
         log.warning("login_failed", extra={"client": ip, "locked_for_seconds": lockout or None})
+        # user_id is recorded when the email belongs to an account. The typed email is not stored.
+        log_activity(db, user, activity.LOGIN_FAILURE,
+                     {"reason": "bad_credentials", "locked_for_seconds": lockout or None})
         raise HTTPException(status_code=401, detail=LOGIN_FAILED)
+
+    if not user.is_active:
+        # Only reached with the correct password, so this does not reveal which emails have
+        # accounts. It is not counted towards the lockout: the password was right.
+        log.warning("login_refused_disabled", extra={"user_id": user.id})
+        log_activity(db, user, activity.LOGIN_FAILURE, {"reason": "account_disabled"})
+        raise HTTPException(status_code=403, detail=ACCOUNT_DISABLED)
 
     login_guard.record_success(canonical, ip)
     token = create_access_token(user.id, user.email)
     log.info("login_succeeded", extra={"user_id": user.id})
+    log_activity(db, user, activity.LOGIN_SUCCESS)
     return {"token": token, "user": user}
 
 

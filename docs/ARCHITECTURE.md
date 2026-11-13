@@ -116,7 +116,7 @@ Rules:
 | Services | `app/services/` | Rules: `identity.py` (name checks), `account_rules.py` (Gmail and password), `scoring_engine.py`, `roadmap.py`, `mock_engine.py`, `daily_engine.py`, `ocr_service.py`, `resume_parser.py`, `github_analyzer.py`. |
 | Models | `app/models/` | SQLAlchemy tables and Pydantic response schemas. |
 | Utils | `app/utils/` | Password hashing and tokens, safe file names. |
-| Database | `app/database.py` | Engine, sessions, and `ensure_columns()` for SQLite upgrades. |
+| Database | `app/database.py`, `app/db_bootstrap.py`, `migrations/` | Engine and sessions; applying Alembic migrations and adopting a pre-Alembic database; the migration files. |
 
 Key decisions:
 - **Identity:** every document is checked against the account name before it can count. A mismatch is stored with its own status (`name_mismatch`, `name_unverified`) and is excluded from scoring.
@@ -124,7 +124,7 @@ Key decisions:
 - **Batches:** a multi-file upload gives each file its own result. One bad file does not stop the others.
 - **Accounts:** Gmail only. Dotted and undotted forms of an address map to the same mailbox (`email_canonical`).
 - **Passwords:** PBKDF2-SHA256 with a per-user salt. The rules are enforced at sign-up and mirrored in the form for live feedback.
-- **Migrations:** `create_all()` creates missing tables. `ensure_columns()` adds columns to existing SQLite files. Other databases need a real migration tool before the next schema change.
+- **Migrations:** every schema change is an Alembic migration in `backend/migrations/versions/`. `0001_baseline` is the schema as it was when Alembic was introduced; later files build on it. See section 9.
 
 ## 5. Testing
 
@@ -164,5 +164,19 @@ Key decisions:
 | Logging | `app/logging_config.py` | All code logs through `log`. A filter redacts sensitive fields and token-shaped text, and drops exception messages. Never pass request bodies or document text to it. |
 
 A new upload route must go through `upload_guard`. A new route that calls an LLM or an external API must take a `rate_limit` dependency. Tests: `backend/tests/test_hardening_*.py`.
+
+## 9. Database
+
+- **Engines:** SQLite for development and tests, PostgreSQL in production. `app/config.py` rewrites `postgres://` and `postgresql://` to `postgresql+psycopg://`. PostgreSQL connections do not use server-side prepared statements, so pooled connections (Supabase, PgBouncer) work.
+- **Changing the schema:** edit `app/models/db_models.py`, run `alembic revision --autogenerate -m "..."` from `backend/`, read the generated file, and commit both. `tests/test_db_migrations.py` fails if the models and migrations disagree. Autogenerate does not see check constraints or column type conversions; add those by hand.
+- **Applying migrations:** `app/db_bootstrap.py`. `DB_BOOTSTRAP` picks what the app does on start: `migrate` (development), `none` (production, where the container entrypoint runs `python -m app.db_bootstrap` once before the server), `create_all` (tests).
+- **Pre-Alembic databases:** a database with the app's tables and no Alembic version is adopted. The column fix-ups the old `ensure_columns()` made are applied once, the database is stamped at `0001_baseline`, and later migrations run. It is stamped at the baseline rather than at head so that it still receives everything added since.
+- **Time:** every timestamp column is `UTCDateTime` (`app/models/types.py`): `TIMESTAMP WITH TIME ZONE` on PostgreSQL, and always a timezone-aware UTC value in Python on both databases. Never compare a database timestamp with a naive `datetime`; use `datetime.now(timezone.utc)`.
+- **JSON:** plain `JSON` columns (not `JSONB`), so key order is preserved. Reassign a JSON value to save it (`row.answers = {**row.answers, key: value}`); in-place changes are not tracked.
+- **Text comparison:** PostgreSQL compares text case-sensitively. Emails are lowercased before they are stored or looked up; do the same for any new text key.
+- **Indexes:** PostgreSQL does not index foreign keys by itself. A column used in a `filter()` gets `index=True` unless a unique constraint already starts with it.
+- **Activity log:** `log_activity(db, user, action, details)` in `app/services/activity.py`. It never raises, cleans `details` of anything sensitive, takes the IP from the current request, and commits the session. Call it after your own commit. In the report route it runs before `build_report()`, because that function leaves unsaved score objects on the session.
+- **Roles and disabled accounts:** `users.role` is `user` or `admin` (enforced by a check constraint); `users.is_active` false blocks sign-in (403 after a correct password) and makes existing tokens fail with 401 in `get_current_user`.
+- **Tests on PostgreSQL:** `scripts/test_postgres.sh` runs the whole suite against a throwaway `postgres:16`. Tests marked `@pytest.mark.postgres` only run there.
 
 Limits: no camera or face analysis is performed; a browser cannot prove who is answering. The AI features are only as good as the model configured, and run without one in rule-based mode.

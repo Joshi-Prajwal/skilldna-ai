@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.db_models import User, Submission, ExtractedSkill
 from app.models.schemas import SubmissionOut
+from app.services import activity
+from app.services.activity import log_activity
 from app.services.rate_limit import rate_limit
 from app.services.github_analyzer import fetch_github_profile, extract_skills_from_github
 
@@ -55,4 +57,6 @@ def analyze_github(user_id: int, username: str, db: Session = Depends(get_db), _
         db.commit()
         db.refresh(submission)
 
+    log_activity(db, user_id, activity.UPLOAD, {
+        "source": "github", "submission_id": submission.id, "status": submission.status})
     return submission

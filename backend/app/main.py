@@ -5,15 +5,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import __version__
-from app.database import Base, engine, ensure_columns, check_connection
+from app.database import check_connection
+from app.db_bootstrap import bootstrap
 from app.logging_config import log
 from app.middleware import install_middleware
 from app.routers import users, resume, github, ocr_uploads, report, auth, mock, plan, daily, reminders, interview, assistant, profile
 
-# create tables on startup (fine for SQLite/dev; use Alembic migrations
-# once you move to Postgres for anything beyond local dev)
-Base.metadata.create_all(bind=engine)
-ensure_columns()
+# Schema: Alembic migrations in development, nothing in production (the container entrypoint
+# migrates first), create_all under pytest. See app/db_bootstrap.py and DB_BOOTSTRAP.
+bootstrap()
 
 app = FastAPI(
     title="SkillDNA AI",

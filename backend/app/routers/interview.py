@@ -16,7 +16,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.db_models import AnswerFingerprint, InterviewSession, User
 from app.routers.auth import get_current_user
-from app.services import integrity
+from app.services import activity, integrity
+from app.services.activity import log_activity
 from app.services.rate_limit import rate_limit
 from app.services.interviewer import answer_turn, first_question, report, start_state
 
@@ -76,9 +77,15 @@ def _finish(db: Session, row: InterviewSession, reason: str) -> dict:
     row.state = state
     row.status = "finished"
     row.end_reason = reason
-    row.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    row.finished_at = datetime.now(timezone.utc)
     row.overall = final["overall"]
     return final
+
+
+def _log_finish(db: Session, row: InterviewSession) -> None:
+    """Call after the commit that finished the interview. Scores and reasons only, never answers."""
+    log_activity(db, row.user_id, activity.INTERVIEW_FINISH, {
+        "session_id": row.id, "role": row.role, "reason": row.end_reason, "overall": row.overall})
 
 
 @router.post("/sessions", dependencies=[Depends(rate_limit("llm"))])
@@ -93,6 +100,7 @@ def start(payload: StartRequest, user: User = Depends(get_current_user), db: Ses
     db.add(row)
     db.commit()
     db.refresh(row)
+    log_activity(db, user, activity.INTERVIEW_START, {"session_id": row.id, "role": row.role})
     return _view(row)
 
 
@@ -132,12 +140,14 @@ def answer(session_id: int, payload: AnswerRequest, user: User = Depends(get_cur
         final = _finish(db, row, "integrity")
         db.commit()
         db.refresh(row)
+        _log_finish(db, row)
         return {**_view(row), "feedback": result["feedback"], "done": True, "auto_submitted": True,
                 "report": final}
     if result["done"]:
         final = _finish(db, row, "completed")
         db.commit()
         db.refresh(row)
+        _log_finish(db, row)
         return {**_view(row), "feedback": result["feedback"], "done": True, "auto_submitted": False,
                 "report": final}
     db.commit()
@@ -160,6 +170,8 @@ def event(session_id: int, payload: EventRequest, user: User = Depends(get_curre
     final = _finish(db, row, "integrity") if auto else None
     db.commit()
     db.refresh(row)
+    if auto:
+        _log_finish(db, row)
     # When the signal ends the interview, the response carries the report, so the page can show it.
     return {**_view(row), "auto_submitted": auto, "report": final}
 

@@ -31,8 +31,25 @@ DEV_CORS_ORIGINS = (
 PRODUCTION_NAMES = {"production", "prod"}
 
 
+DB_BOOTSTRAP_MODES = {"migrate", "create_all", "none"}
+
+
 class ConfigError(RuntimeError):
     """The environment is not safe to start with."""
+
+
+def normalise_database_url(url: str) -> str:
+    """Make every PostgreSQL URL use the psycopg (v3) driver.
+
+    Hosting providers hand out ``postgres://`` (Heroku, Render, Supabase) or ``postgresql://``.
+    SQLAlchemy rejects the first and would pick psycopg2 for the second, which is not
+    installed. A URL that already names a driver (``postgresql+something://``) is left alone.
+    """
+    url = (url or "").strip()
+    for prefix in ("postgres://", "postgresql://"):
+        if url.lower().startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
 
 
 @dataclass(frozen=True)
@@ -41,6 +58,7 @@ class Settings:
     secret_key: str
     cors_origins: tuple[str, ...]
     database_url: str
+    db_bootstrap: str
     jwt_ttl_minutes: int
     max_upload_bytes: int
     max_request_bytes: int
@@ -60,6 +78,14 @@ class Settings:
     @property
     def is_production(self) -> bool:
         return self.env in PRODUCTION_NAMES
+
+    @property
+    def is_sqlite(self) -> bool:
+        return self.database_url.startswith("sqlite")
+
+    @property
+    def is_postgres(self) -> bool:
+        return self.database_url.startswith("postgresql")
 
 
 def _flag(value: str | None, default: bool) -> bool:
@@ -136,6 +162,25 @@ def _cors_origins(env: Mapping[str, str], production: bool) -> tuple[str, ...]:
     return origins
 
 
+def _db_bootstrap(env: Mapping[str, str], production: bool) -> str:
+    """What the app does to the schema when it starts.
+
+    migrate     run Alembic to head (adopting an existing pre-Alembic database first)
+    create_all  create tables straight from the models, no migrations (the test suite)
+    none        touch nothing; migrations are a separate deploy step
+
+    Development defaults to migrate, so a fresh clone works with no extra command.
+    Production defaults to none: the container entrypoint runs ``python -m app.db_bootstrap``
+    once, before the workers start, so several workers never race to migrate.
+    """
+    mode = (env.get("DB_BOOTSTRAP") or "").strip().lower()
+    if not mode:
+        return "none" if production else "migrate"
+    if mode not in DB_BOOTSTRAP_MODES:
+        raise ConfigError(f"DB_BOOTSTRAP must be one of {sorted(DB_BOOTSTRAP_MODES)}, got {mode!r}.")
+    return mode
+
+
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     """Build settings from a mapping (the process environment by default). Raises ConfigError."""
     env = os.environ if env is None else env
@@ -146,7 +191,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         env=name,
         secret_key=_secret_key(env, production),
         cors_origins=_cors_origins(env, production),
-        database_url=(env.get("DATABASE_URL") or "").strip() or "sqlite:///./skilldna.db",
+        database_url=normalise_database_url(env.get("DATABASE_URL") or "") or "sqlite:///./skilldna.db",
+        db_bootstrap=_db_bootstrap(env, production),
         jwt_ttl_minutes=_positive_int(env, "JWT_TTL_MINUTES", 7 * 24 * 60),
         max_upload_bytes=max_upload_mb * 1024 * 1024,
         max_request_bytes=_positive_int(env, "MAX_REQUEST_MB", 60) * 1024 * 1024,

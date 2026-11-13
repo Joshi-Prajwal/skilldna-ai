@@ -30,7 +30,7 @@ def users_to_email(db: Session, day_iso: str) -> list[User]:
     opted_in = (
         db.query(User)
         .join(ReminderSetting, ReminderSetting.user_id == User.id)
-        .filter(ReminderSetting.email_opt_in.is_(True), User.email.isnot(None))
+        .filter(ReminderSetting.email_opt_in.is_(True), User.email.isnot(None), User.is_active.is_(True))
         .all()
     )
     answered = {row[0] for row in db.query(DailyAttempt.user_id).filter(DailyAttempt.day == day_iso).all()}

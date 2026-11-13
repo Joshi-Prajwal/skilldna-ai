@@ -16,6 +16,16 @@ All notable changes to this project will be documented in this file.
   - Security headers on every response; `/health` checks the database (503 on failure); version 2.0.0 read from `app/__init__.py`; `/` now also returns `version`.
   - Structured JSON logging with redaction of passwords, tokens and document text.
   - README documents supported Python versions (3.12, 3.13). Requirement pins are unchanged.
+- Production-ready database:
+  - Alembic migrations (`backend/migrations/`): `0001_baseline` is the existing schema, `0002_production_schema` adds everything below. `ensure_columns()` is gone. An existing SQLite database is adopted (stamped at the baseline, then upgraded) and keeps its data.
+  - `DB_BOOTSTRAP` chooses what the app does to the schema on start: `migrate` (development), `none` (production), `create_all` (tests). `python -m app.db_bootstrap` waits for the database and migrates.
+  - `activity_logs` table and `log_activity()`; called on register, sign-in success and failure, uploads, report views, and mock and interview start and finish. No delete route exists, so the `delete` action is defined but not yet used.
+  - `users.role` (`user`/`admin`) and `users.is_active`. A disabled user gets 403 on sign-in and 401 on existing tokens. `scripts/manage_user.py` sets them. The user object in responses gains `role`.
+  - PostgreSQL support: `postgres://` and `postgresql://` URLs are normalised to `psycopg` 3; no server-side prepared statements; timestamps are stored as `TIMESTAMP WITH TIME ZONE` and are always UTC-aware in Python. **Changed:** `user.created_at` and the interview list's `started_at` now carry a UTC offset in responses.
+  - New indexes on filtered columns (`submissions.user_id`, `submissions.status`, `extracted_skills.submission_id`, `skill_scores.user_id`, `mock_sessions.user_id`, `daily_attempts.day`).
+  - `docker-compose.yml` runs PostgreSQL 16 with a healthcheck and volume; the backend image migrates before it starts. The old SQLite volume is no longer used and its data is not copied.
+  - `scripts/test_postgres.sh` / `.ps1`, a `postgres` pytest marker, and a `backend-postgres` CI job. **Not run on the development machine (no Docker or PostgreSQL there).**
+  - New dependencies: `alembic==1.20.1`, `psycopg[binary]==3.2.13`.
 
 ## 2.0.0 - 2026-09-23
 

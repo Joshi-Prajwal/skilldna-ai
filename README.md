@@ -203,6 +203,74 @@ Limits to know about:
 - The upload size limit is enforced when the backend reads the file, after the web server has received it. Also set a body-size limit on the proxy (for example `client_max_body_size` in nginx).
 - There is no token revocation list yet; `jti` is there so one can be added.
 
+## Database
+
+SQLite is the default for local development and for the tests: nothing to install or configure. PostgreSQL is the production database, and `docker compose up` runs the app on PostgreSQL 16.
+
+### DATABASE_URL
+
+| Database | Value |
+|---|---|
+| SQLite (default) | `sqlite:///./skilldna.db` |
+| PostgreSQL | `postgresql://USER:PASSWORD@HOST:5432/DBNAME` |
+| Supabase | `postgresql://postgres.PROJECT_REF:PASSWORD@aws-0-REGION.pooler.supabase.com:6543/postgres?sslmode=require` |
+
+- `postgres://` and `postgresql://` both work. The app rewrites either to the `psycopg` (version 3) driver it ships with.
+- **Supabase:** use the **pooled** connection string, not the direct one. Copy it from the Supabase dashboard (Connect, then the "Transaction pooler" string), put your database password in, and add `?sslmode=require` to the end. The host and port in the table are only the usual shape; the dashboard value is the one to trust.
+- A password with characters such as `@`, `:`, `/`, `#` or `%` must be percent-encoded in the URL (`@` becomes `%40`).
+- The app does not use server-side prepared statements, because pooled connections (Supabase, PgBouncer) do not support them.
+
+### Migrations
+
+The schema is managed by [Alembic](https://alembic.sqlalchemy.org/). Migration files live in `backend/migrations/versions/`. Run these from `backend/`:
+
+```bash
+python -m app.db_bootstrap
+```
+
+That waits for the database, applies every pending migration, and prints the revision it ended on. It is what the Docker image runs before starting the server. `alembic upgrade head` does the same on a database Alembic already manages.
+
+```bash
+alembic current
+```
+
+```bash
+alembic revision --autogenerate -m "describe the change"
+```
+
+Use the last one after editing `backend/app/models/db_models.py`, then read the generated file before committing it. A test fails if the models and the migrations disagree.
+
+When the app itself touches the schema is set by `DB_BOOTSTRAP`:
+
+| Value | Behaviour | Default for |
+|---|---|---|
+| `migrate` | apply migrations when the app starts | development |
+| `none` | do nothing; log an error if the schema is behind | production (`ENV=production`) |
+| `create_all` | create tables straight from the models | the test suite |
+
+**An existing SQLite database from before Alembic** is adopted, not rebuilt. On the first start (or `python -m app.db_bootstrap`) it is recognised, marked as being at the baseline revision, and then given the newer migrations. Its data stays in place. Back the file up first anyway.
+
+### Activity log, roles and disabled accounts
+
+- `activity_logs` records sign-ups, sign-ins (successful and failed), uploads, report views, and the start and finish of mock tests and interviews, with the user, the time and the IP address. Passwords, tokens and document text are never stored in it.
+- Every user has a `role` (`user` or `admin`) and an `is_active` flag. A disabled user cannot sign in, and tokens already issued to them stop working. There is no admin screen yet; use the script:
+
+```bash
+python scripts/manage_user.py someone@gmail.com --disable
+```
+
+  Other options: `--enable`, `--role admin`, `--role user`, `--show`.
+
+### Running the tests against PostgreSQL
+
+```bash
+scripts/test_postgres.sh
+```
+
+Run it from `backend/` (PowerShell: `.\scripts\test_postgres.ps1`). It needs Docker: it starts a throwaway `postgres:16` container, applies the migrations, runs the whole backend suite against it, and removes the container. Add `-m postgres` to run only the PostgreSQL-specific tests. To use a database you already have, set `TEST_DATABASE_URL` to an **empty, disposable** PostgreSQL database and Docker is not needed.
+
+CI runs the same thing in the `backend-postgres` job.
+
 ## OCR Setup
 
 OCR is required for LinkedIn screenshots and image-based certificate uploads.
@@ -244,6 +312,10 @@ Then open:
 - http://localhost:5173/
 
 This is useful for a consistent environment and for deployment-friendly setup.
+
+Compose starts three containers: PostgreSQL 16 (data in the `skilldna-pgdata` volume), the backend, and the frontend. The backend waits for the database to be healthy, applies the migrations, and then starts. Set `POSTGRES_PASSWORD` in your shell or a `.env` file next to `docker-compose.yml` for anything but local use.
+
+Earlier versions of the compose file kept a SQLite database in a volume named `skilldna-data`. That volume is left as it is and is no longer read; its data is not copied into PostgreSQL.
 
 ## Verified Project Status
 
@@ -316,7 +388,7 @@ Browser checks for the motion are in `e2e/motion.mjs` (13 checks, including redu
 - **Identity on uploads:** the name on each resume, LinkedIn upload and certificate must match the account name. The first name must match, and so must the surname when both have one. Initials and accents are ignored. A document that does not match, or has no readable name, is kept but not counted toward the score, and the upload shows why.
 - **Certificates:** every file in a batch is scanned. A bad file gets its own error and the rest still run. The card lists each file with its own result.
 - **Practice cards:** the dashboard shows Improve plan, Daily challenge and Mock test & interview as cards, each with a headline stat and its latest history. Each feature page has a history panel. The plan records one snapshot per role per day.
-- **Existing databases:** on startup, SQLite databases gain the `email_canonical` and `detected_name` columns automatically. Other databases need a proper migration. Logins now require a Gmail address, so accounts registered with another domain cannot sign in.
+- **Existing databases:** schema changes are Alembic migrations (see [Database](#database)). A SQLite database from before Alembic is adopted on the first start and keeps its data. Logins now require a Gmail address, so accounts registered with another domain cannot sign in.
 
 ## Architecture and design system
 

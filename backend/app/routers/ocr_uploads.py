@@ -11,6 +11,8 @@ from app.models.schemas import SubmissionOut
 from app.routers.auth import authorize_user
 from app.services.identity import detect_name, identity_status
 from app.services.ocr_service import parse_certificate, parse_linkedin_screenshot
+from app.services import activity
+from app.services.activity import log_activity
 from app.services.rate_limit import rate_limit
 from app.services.submissions import DUPLICATE_MESSAGE, find_counted_duplicate, sha256_of, supersede_previous
 from app.services.upload_guard import (
@@ -73,6 +75,17 @@ def _store_skills(db: Session, submission: Submission, skills: list[dict]) -> No
 
 
 def _process_one(user: User, file: UploadFile, source_type: str, parser_fn, db: Session) -> Submission:
+    """Handle one file completely, then record it in the activity log."""
+    user_id = user.id
+    submission = _handle_file(user, file, source_type, parser_fn, db)
+    # What was uploaded and how it ended. Never the file text or the error text.
+    log_activity(db, user_id, activity.UPLOAD, {
+        "source": source_type, "submission_id": submission.id,
+        "status": submission.status, "filename": submission.original_filename})
+    return submission
+
+
+def _handle_file(user: User, file: UploadFile, source_type: str, parser_fn, db: Session) -> Submission:
     """Handle one file completely. A problem with this file never stops the rest of a batch."""
     name = display_name(file.filename)
     try:

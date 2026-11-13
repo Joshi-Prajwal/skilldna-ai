@@ -13,6 +13,7 @@ class UserOut(BaseModel):
     name: str
     email: str
     created_at: datetime
+    role: str = "user"  # user | admin
 
     class Config:
         from_attributes = True

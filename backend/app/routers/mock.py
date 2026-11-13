@@ -17,7 +17,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.db_models import MockSession, User
 from app.routers.auth import get_current_user
-from app.services import integrity
+from app.services import activity, integrity
+from app.services.activity import log_activity
 from app.services import mock_engine as eng
 from app.services.mock_content import ROLE_SKILLS, INTERVIEW_BANK
 
@@ -41,12 +42,14 @@ class AnswerRequest(BaseModel):
 
 
 def _now() -> datetime:
-    """Naive UTC, matching how the columns are stored."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    """Timezone-aware UTC, the same as the values the datetime columns return."""
+    return datetime.now(timezone.utc)
 
 
 def _iso(dt: datetime) -> str:
-    return dt.replace(tzinfo=timezone.utc).isoformat()
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).isoformat()
 
 
 def _owned_session(db: Session, user: User, session_id: int) -> MockSession:
@@ -72,6 +75,9 @@ def _finish(db: Session, session: MockSession, status: str, reason: str | None =
     result["integrity_flags"] = session.integrity_flags or []
     session.result = result
     db.commit()
+    log_activity(db, session.user_id, activity.MOCK_FINISH, {
+        "session_id": session.id, "kind": session.kind, "role": session.role,
+        "status": status, "reason": session.end_reason})
 
 
 def _enforce_deadline(db: Session, session: MockSession) -> None:
@@ -163,6 +169,8 @@ def start_session(
     db.add(session)
     db.commit()
     db.refresh(session)
+    log_activity(db, user, activity.MOCK_START, {
+        "session_id": session.id, "kind": session.kind, "role": session.role})
     return _state(session)
 
 

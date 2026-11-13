@@ -7,6 +7,8 @@ from app.models.db_models import User, Submission, ExtractedSkill
 from app.models.schemas import SubmissionOut
 from app.routers.auth import authorize_user
 from app.routers.ocr_uploads import apply_identity
+from app.services import activity
+from app.services.activity import log_activity
 from app.services.rate_limit import rate_limit
 from app.services.resume_parser import parse_resume
 from app.services.submissions import DUPLICATE_MESSAGE, find_counted_duplicate, sha256_of, supersede_previous
@@ -17,6 +19,13 @@ from app.services.upload_guard import (
 router = APIRouter(prefix="/resume", tags=["resume"])
 
 ONLY_PDF = "Only PDF resumes are supported right now"
+
+
+def _log_upload(db: Session, submission: Submission) -> None:
+    """What was uploaded and how it ended. Never the file text or the error text."""
+    log_activity(db, submission.user_id, activity.UPLOAD, {
+        "source": submission.source_type, "submission_id": submission.id,
+        "status": submission.status, "filename": submission.original_filename})
 
 
 @router.post("/upload/{user_id}", response_model=SubmissionOut, dependencies=[Depends(rate_limit("upload"))])
@@ -43,6 +52,7 @@ def upload_resume(user_id: int, file: UploadFile = File(...), db: Session = Depe
         db.add(rejected)
         db.commit()
         db.refresh(rejected)
+        _log_upload(db, rejected)
         return rejected
 
     digest = sha256_of(upload.data)
@@ -52,6 +62,7 @@ def upload_resume(user_id: int, file: UploadFile = File(...), db: Session = Depe
         db.add(duplicate)
         db.commit()
         db.refresh(duplicate)
+        _log_upload(db, duplicate)
         return duplicate
 
     saved_path = store(upload, UPLOAD_DIR)
@@ -93,4 +104,5 @@ def upload_resume(user_id: int, file: UploadFile = File(...), db: Session = Depe
         # or move to object storage instead
         pass
 
+    _log_upload(db, submission)
     return submission
