@@ -42,8 +42,11 @@ This is someone else's project, worked on locally. The rules below are not optio
   removes the file afterwards. A `DATABASE_URL` set in the environment still wins.
 - Tesseract is not installed here: 5 OCR tests skip and
   `test_linkedin_skills_only_pdf_is_not_counted_and_explains_name_requirement`
-  fails for that reason alone. Baseline on this machine: 159 passed, 5 skipped,
-  1 failed (165 collected). With Tesseract installed, expect 165 passed.
+  fails for that reason alone. Baseline on this machine: 292 passed, 5 skipped,
+  1 failed (298 collected). With Tesseract installed, expect 298 passed.
+- The rate limiter is off under pytest (`tests/conftest.py`); use the
+  `rate_limits` fixture in a test that needs it on. Start the backend with
+  `RATE_LIMIT_ENABLED=0` for the e2e suites.
 - Backend tests write files into `backend/uploads/`; they are git-ignored.
 - `backend/.env` is local only; create it from `backend/.env.example`.
 - Items removed from the tree during cleanup live in `../skilldna-quarantine/`.

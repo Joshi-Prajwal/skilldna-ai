@@ -5,12 +5,13 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.db_models import User, Submission, ExtractedSkill
 from app.models.schemas import SubmissionOut
+from app.services.rate_limit import rate_limit
 from app.services.github_analyzer import fetch_github_profile, extract_skills_from_github
 
 router = APIRouter(prefix="/github", tags=["github"])
 
 
-@router.post("/analyze/{user_id}", response_model=SubmissionOut)
+@router.post("/analyze/{user_id}", response_model=SubmissionOut, dependencies=[Depends(rate_limit("upload"))])
 def analyze_github(user_id: int, username: str, db: Session = Depends(get_db), _=Depends(authorize_user)):
     user = db.query(User).filter(User.id == user_id).first()
     if not user:

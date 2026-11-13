@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Header
+from fastapi import APIRouter, Depends, HTTPException, Header, Request
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -7,7 +7,11 @@ from app.models.schemas import RegisterRequest, LoginRequest, AuthResponse, User
 from app.services.account_rules import (
     canonical_email, normalise_gmail, password_problems, validate_full_name,
 )
-from app.utils.security import hash_password, verify_password, create_access_token, decode_access_token
+from app.logging_config import log
+from app.services.rate_limit import client_ip, login_guard, rate_limit, too_many_requests
+from app.utils.security import (
+    DUMMY_PASSWORD_HASH, hash_password, verify_password, create_access_token, decode_access_token,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -27,13 +31,17 @@ def get_current_user(
     payload = decode_access_token(token)
     if not payload:
         raise HTTPException(status_code=401, detail="Invalid or expired session")
-    user = db.query(User).filter(User.id == int(payload["sub"])).first()
+    try:
+        user_id = int(payload["sub"])
+    except (KeyError, TypeError, ValueError):
+        raise HTTPException(status_code=401, detail="Invalid or expired session")
+    user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=401, detail="User no longer exists")
     return user
 
 
-@router.post("/register", response_model=AuthResponse)
+@router.post("/register", response_model=AuthResponse, dependencies=[Depends(rate_limit("auth", by="ip"))])
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     try:
         name = validate_full_name(payload.name)
@@ -67,17 +75,38 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     return {"token": token, "user": user}
 
 
-@router.post("/login", response_model=AuthResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
+LOGIN_FAILED = "Incorrect email or password."
+LOGIN_LOCKED = "Too many failed sign-in attempts. Please wait and try again."
+
+
+@router.post("/login", response_model=AuthResponse, dependencies=[Depends(rate_limit("auth", by="ip"))])
+def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
     try:
         email = normalise_gmail(payload.email)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    user = db.query(User).filter(User.email_canonical == canonical_email(email)).first()
-    if not user or not user.hashed_password or not verify_password(payload.password, user.hashed_password):
-        raise HTTPException(status_code=401, detail="Incorrect email or password.")
+    canonical = canonical_email(email)
+    ip = client_ip(request)
 
+    # Checked before the password, for known and unknown emails alike, so a locked-out
+    # caller learns nothing about whether the account exists or the password was right.
+    wait = login_guard.retry_after(canonical, ip)
+    if wait:
+        raise too_many_requests(wait, LOGIN_LOCKED)
+
+    user = db.query(User).filter(User.email_canonical == canonical).first()
+    # Always do one full password verification. An unknown email is checked against a dummy
+    # hash, so both failures take the same time and return the same response.
+    stored = user.hashed_password if user and user.hashed_password else DUMMY_PASSWORD_HASH
+    password_ok = verify_password(payload.password, stored)
+    if not user or not user.hashed_password or not password_ok:
+        lockout = login_guard.record_failure(canonical, ip)
+        log.warning("login_failed", extra={"client": ip, "locked_for_seconds": lockout or None})
+        raise HTTPException(status_code=401, detail=LOGIN_FAILED)
+
+    login_guard.record_success(canonical, ip)
     token = create_access_token(user.id, user.email)
+    log.info("login_succeeded", extra={"user_id": user.id})
     return {"token": token, "user": user}
 
 

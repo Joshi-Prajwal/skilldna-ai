@@ -1,0 +1,168 @@
+"""Application settings, read from the environment once.
+
+Import ``settings`` from here instead of calling ``os.getenv`` in other modules. This module
+loads ``.env`` itself, so the values are the same whatever the import order.
+
+Production (``ENV=production``) refuses to start with an unsafe configuration:
+  - SECRET_KEY missing, shorter than 32 characters, or the development default
+  - CORS_ORIGINS missing or containing "*"
+Development falls back to safe local defaults and warns loudly about the secret.
+
+GITHUB_TOKEN, ANTHROPIC_API_KEY, ANTHROPIC_MODEL and TESSERACT_CMD are optional integrations
+and are still read where they are used.
+"""
+import os
+import warnings
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+DEV_SECRET_KEY = "dev-secret-change-me-in-production"
+MIN_SECRET_LENGTH = 32
+DEV_CORS_ORIGINS = (
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+)
+PRODUCTION_NAMES = {"production", "prod"}
+
+
+class ConfigError(RuntimeError):
+    """The environment is not safe to start with."""
+
+
+@dataclass(frozen=True)
+class Settings:
+    env: str
+    secret_key: str
+    cors_origins: tuple[str, ...]
+    database_url: str
+    jwt_ttl_minutes: int
+    max_upload_bytes: int
+    max_request_bytes: int
+    max_pdf_pages: int
+    max_image_pixels: int
+    max_files_per_batch: int
+    rate_limit_enabled: bool
+    rate_limit_auth_per_minute: int
+    rate_limit_upload_per_minute: int
+    rate_limit_llm_per_minute: int
+    login_max_failures: int
+    login_lockout_seconds: int
+    login_lockout_max_seconds: int
+    trust_proxy_headers: bool
+    log_level: str
+
+    @property
+    def is_production(self) -> bool:
+        return self.env in PRODUCTION_NAMES
+
+
+def _flag(value: str | None, default: bool) -> bool:
+    if value is None or not value.strip():
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _positive_int(env: Mapping[str, str], name: str, default: int) -> int:
+    raw = (env.get(name) or "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ConfigError(f"{name} must be a whole number, got {raw!r}.") from None
+    if value <= 0:
+        raise ConfigError(f"{name} must be greater than zero, got {value}.")
+    return value
+
+
+def _secret_key(env: Mapping[str, str], production: bool) -> str:
+    secret = (env.get("SECRET_KEY") or "").strip()
+    if production:
+        hint = ' Generate one with: python -c "import secrets; print(secrets.token_hex(32))"'
+        if not secret:
+            raise ConfigError("SECRET_KEY is not set. It is required when ENV=production." + hint)
+        if secret == DEV_SECRET_KEY:
+            raise ConfigError("SECRET_KEY is the development default. Set a real secret in production." + hint)
+        if len(secret) < MIN_SECRET_LENGTH:
+            raise ConfigError(
+                f"SECRET_KEY is {len(secret)} characters; production needs at least {MIN_SECRET_LENGTH}." + hint
+            )
+        return secret
+    if not secret:
+        warnings.warn(
+            "SECRET_KEY is not set: using the built-in development secret. Anyone can forge "
+            "login tokens for this server. Never run like this outside local development.",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+        return DEV_SECRET_KEY
+    if secret == DEV_SECRET_KEY or len(secret) < MIN_SECRET_LENGTH:
+        warnings.warn(
+            "SECRET_KEY is weak (the development default, or shorter than "
+            f"{MIN_SECRET_LENGTH} characters). This is refused when ENV=production.",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+    return secret
+
+
+def _cors_origins(env: Mapping[str, str], production: bool) -> tuple[str, ...]:
+    raw = (env.get("CORS_ORIGINS") or "").strip()
+    origins = tuple(o.strip().rstrip("/") for o in raw.split(",") if o.strip())
+    if production:
+        if not origins:
+            raise ConfigError(
+                "CORS_ORIGINS is not set. In production list the exact frontend origin(s), "
+                "for example CORS_ORIGINS=https://adi-byte-arp.github.io"
+            )
+        if any("*" in o for o in origins):
+            raise ConfigError('CORS_ORIGINS must not contain "*" in production. List the exact frontend origin(s).')
+        return origins
+    if not origins:
+        return DEV_CORS_ORIGINS
+    if "*" in origins:
+        warnings.warn(
+            'CORS_ORIGINS is "*": any website can call this API. This is refused when ENV=production.',
+            RuntimeWarning,
+            stacklevel=3,
+        )
+        return ("*",)
+    return origins
+
+
+def load_settings(env: Mapping[str, str] | None = None) -> Settings:
+    """Build settings from a mapping (the process environment by default). Raises ConfigError."""
+    env = os.environ if env is None else env
+    name = (env.get("ENV") or env.get("APP_ENV") or "development").strip().lower()
+    production = name in PRODUCTION_NAMES
+    max_upload_mb = _positive_int(env, "MAX_UPLOAD_MB", 10)
+    return Settings(
+        env=name,
+        secret_key=_secret_key(env, production),
+        cors_origins=_cors_origins(env, production),
+        database_url=(env.get("DATABASE_URL") or "").strip() or "sqlite:///./skilldna.db",
+        jwt_ttl_minutes=_positive_int(env, "JWT_TTL_MINUTES", 7 * 24 * 60),
+        max_upload_bytes=max_upload_mb * 1024 * 1024,
+        max_request_bytes=_positive_int(env, "MAX_REQUEST_MB", 60) * 1024 * 1024,
+        max_pdf_pages=_positive_int(env, "MAX_PDF_PAGES", 15),
+        max_image_pixels=_positive_int(env, "MAX_IMAGE_MEGAPIXELS", 40) * 1_000_000,
+        max_files_per_batch=_positive_int(env, "MAX_FILES_PER_BATCH", 10),
+        rate_limit_enabled=_flag(env.get("RATE_LIMIT_ENABLED"), True),
+        rate_limit_auth_per_minute=_positive_int(env, "RATE_LIMIT_AUTH_PER_MINUTE", 10),
+        rate_limit_upload_per_minute=_positive_int(env, "RATE_LIMIT_UPLOAD_PER_MINUTE", 20),
+        rate_limit_llm_per_minute=_positive_int(env, "RATE_LIMIT_LLM_PER_MINUTE", 30),
+        login_max_failures=_positive_int(env, "LOGIN_MAX_FAILURES", 5),
+        login_lockout_seconds=_positive_int(env, "LOGIN_LOCKOUT_SECONDS", 30),
+        login_lockout_max_seconds=_positive_int(env, "LOGIN_LOCKOUT_MAX_SECONDS", 900),
+        trust_proxy_headers=_flag(env.get("TRUST_PROXY_HEADERS"), False),
+        log_level=(env.get("LOG_LEVEL") or "INFO").strip().upper(),
+    )
+
+
+settings = load_settings()

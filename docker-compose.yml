@@ -12,6 +12,9 @@ services:
     ports:
       - "8000:8000"
     environment:
+      # Set ENV=production (with a real SECRET_KEY and your frontend's origin in
+      # CORS_ORIGINS) for a real deployment; the backend refuses to start otherwise.
+      - ENV=${ENV:-development}
       - DATABASE_URL=sqlite:////app/data/skilldna.db
       - SECRET_KEY=${SECRET_KEY:-dev-secret-change-me-in-production}
       - GITHUB_TOKEN=${GITHUB_TOKEN:-}

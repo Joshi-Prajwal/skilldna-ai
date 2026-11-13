@@ -17,6 +17,7 @@ from app.database import get_db
 from app.models.db_models import AnswerFingerprint, InterviewSession, User
 from app.routers.auth import get_current_user
 from app.services import integrity
+from app.services.rate_limit import rate_limit
 from app.services.interviewer import answer_turn, first_question, report, start_state
 
 router = APIRouter(prefix="/interview", tags=["interview"])
@@ -80,7 +81,7 @@ def _finish(db: Session, row: InterviewSession, reason: str) -> dict:
     return final
 
 
-@router.post("/sessions")
+@router.post("/sessions", dependencies=[Depends(rate_limit("llm"))])
 def start(payload: StartRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     try:
         state = start_state(payload.role)
@@ -95,7 +96,7 @@ def start(payload: StartRequest, user: User = Depends(get_current_user), db: Ses
     return _view(row)
 
 
-@router.post("/sessions/{session_id}/answer")
+@router.post("/sessions/{session_id}/answer", dependencies=[Depends(rate_limit("llm"))])
 def answer(session_id: int, payload: AnswerRequest, user: User = Depends(get_current_user),
            db: Session = Depends(get_db)):
     row = _owned(db, user, session_id)

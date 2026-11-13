@@ -6,7 +6,8 @@ the identity check, the plan and its locks, the daily challenge, the mock test a
 
 ## Run them
 
-1. Start the backend and the frontend dev server (see the main README).
+1. Start the backend and the frontend dev server (see the main README). Start the backend with
+   `RATE_LIMIT_ENABLED=0`, because the suites sign in more often than the limiter allows.
 2. From the `e2e` folder:
 
 ```bash

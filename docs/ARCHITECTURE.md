@@ -151,4 +151,18 @@ Key decisions:
 - **Profile (`services/profile.py`, `routers/profile.py`).** Identity, the target role, a skill summary, achievements, one history timeline across every feature, and a JSON export that leaves out document text.
 - **Honest note (`services/motto.py`).** One thought a day, shown on the dashboard, the profile and in the assistant.
 
+## 8. Production hardening
+
+| Concern | Where | Rule |
+|---|---|---|
+| Settings | `app/config.py` | Environment is read once. `ENV=production` refuses a weak `SECRET_KEY` or wildcard `CORS_ORIGINS` at import. Other modules import `settings`; they do not call `os.getenv` for these values. |
+| Version | `app/__init__.py` | `__version__` is the only place the version is written. |
+| CORS, headers, request log | `app/main.py`, `app/middleware.py` | Explicit origins, the methods and headers the frontend sends, security headers on every response, one JSON log line per request. |
+| Uploads | `app/services/upload_guard.py` | Both upload routers call `check_upload` then `store`. Size while reading, type by magic bytes, PDF and image content checks, server-chosen stored name, path verified inside `uploads/`. |
+| Rate limits, lockout | `app/services/rate_limit.py` | `rate_limit("auth" \| "upload" \| "llm")` route dependency; `login_guard` for failed sign-ins. In memory, per process. |
+| Tokens | `app/utils/security.py` | `jti` and configurable lifetime. Tokens without `jti` remain valid. |
+| Logging | `app/logging_config.py` | All code logs through `log`. A filter redacts sensitive fields and token-shaped text, and drops exception messages. Never pass request bodies or document text to it. |
+
+A new upload route must go through `upload_guard`. A new route that calls an LLM or an external API must take a `rate_limit` dependency. Tests: `backend/tests/test_hardening_*.py`.
+
 Limits: no camera or face analysis is performed; a browser cannot prove who is answering. The AI features are only as good as the model configured, and run without one in rule-based mode.

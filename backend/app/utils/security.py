@@ -1,19 +1,23 @@
 """Password hashing (stdlib PBKDF2, no C-extension deps) and JWT issuing/verification.
 
-SECRET_KEY must be overridden via env var in any real deployment -- the default
-here is only for local dev so the app runs out of the box.
+SECRET_KEY and the token lifetime come from app.config, which refuses a weak secret in
+production. Tokens carry a unique id (jti) so a revocation list can be added later; tokens
+issued before jti existed are still accepted until they expire.
 """
 import os
 import base64
 import hashlib
 import hmac
+import uuid
 from datetime import datetime, timedelta, timezone
 
 import jwt
 
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-change-me-in-production")
+from app.config import settings
+
+SECRET_KEY = settings.secret_key
 JWT_ALGORITHM = "HS256"
-TOKEN_TTL_DAYS = 7
+TOKEN_TTL_MINUTES = settings.jwt_ttl_minutes
 
 PBKDF2_ITERATIONS = 200_000
 
@@ -35,18 +39,26 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
-def create_access_token(user_id: int, email: str) -> str:
+# Verified when the email is unknown, so a login attempt costs the same PBKDF2 work
+# whether or not the account exists.
+DUMMY_PASSWORD_HASH = hash_password(uuid.uuid4().hex)
+
+
+def create_access_token(user_id: int, email: str, ttl_minutes: int | None = None) -> str:
+    now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user_id),
         "email": email,
-        "exp": datetime.now(timezone.utc) + timedelta(days=TOKEN_TTL_DAYS),
-        "iat": datetime.now(timezone.utc),
+        "exp": now + timedelta(minutes=TOKEN_TTL_MINUTES if ttl_minutes is None else ttl_minutes),
+        "iat": now,
+        "jti": uuid.uuid4().hex,
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=JWT_ALGORITHM)
 
 
 def decode_access_token(token: str) -> dict | None:
     try:
-        return jwt.decode(token, SECRET_KEY, algorithms=[JWT_ALGORITHM])
+        # exp and sub are required; jti is not, so tokens issued before it existed still work.
+        return jwt.decode(token, SECRET_KEY, algorithms=[JWT_ALGORITHM], options={"require": ["exp", "sub"]})
     except jwt.PyJWTError:
         return None

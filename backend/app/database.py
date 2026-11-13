@@ -5,11 +5,12 @@ Uses SQLite for local development (zero config). Swap DATABASE_URL to a
 Postgres/Supabase connection string for production — SQLAlchemy handles
 both with no code changes elsewhere.
 """
-import os
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./skilldna.db")
+from app.config import settings
+
+DATABASE_URL = settings.database_url
 
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(DATABASE_URL, connect_args=connect_args)
@@ -23,6 +24,16 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def check_connection() -> bool:
+    """True if the database answers a trivial query. Used by /health."""
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return True
+    except Exception:
+        return False
 
 
 def ensure_columns() -> None:

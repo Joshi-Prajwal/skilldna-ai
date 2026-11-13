@@ -1,32 +1,28 @@
 import os
-import shutil
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
+from app.logging_config import log
 from app.models.db_models import ExtractedSkill, Submission, User
 from app.models.schemas import SubmissionOut
 from app.routers.auth import authorize_user
 from app.services.identity import detect_name, identity_status
 from app.services.ocr_service import parse_certificate, parse_linkedin_screenshot
-from app.utils.files import stored_filename
+from app.services.rate_limit import rate_limit
 from app.services.submissions import DUPLICATE_MESSAGE, find_counted_duplicate, sha256_of, supersede_previous
+from app.services.upload_guard import (
+    DOCUMENT_KINDS, UPLOAD_DIR, UnsupportedType, UploadRejected, UploadTooLarge,
+    check_upload, display_name, store,
+)
 
 router = APIRouter(prefix="/ocr", tags=["ocr"])
 
-UPLOAD_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "uploads")
-os.makedirs(UPLOAD_DIR, exist_ok=True)
-
 ALLOWED_EXT = (".png", ".jpg", ".jpeg", ".webp", ".pdf")
+UNSUPPORTED = f"Unsupported file type. Allowed: {', '.join(ALLOWED_EXT)}"
 SOURCE_LABEL = {"linkedin": "LinkedIn upload", "certificate": "certificate", "resume": "resume"}
-
-
-def _save_upload(file: UploadFile, data: bytes) -> str:
-    saved_path = os.path.join(UPLOAD_DIR, stored_filename(file.filename))
-    with open(saved_path, "wb") as f:
-        f.write(data)
-    return saved_path
 
 
 def apply_identity(submission: Submission, user: User, source_type: str, raw_text: str) -> bool:
@@ -78,17 +74,22 @@ def _store_skills(db: Session, submission: Submission, skills: list[dict]) -> No
 
 def _process_one(user: User, file: UploadFile, source_type: str, parser_fn, db: Session) -> Submission:
     """Handle one file completely. A problem with this file never stops the rest of a batch."""
-    name = file.filename or "upload"
-    if not name.lower().endswith(ALLOWED_EXT):
+    name = display_name(file.filename)
+    try:
+        # The type comes from the file's own bytes; the name and Content-Type are ignored.
+        upload = check_upload(file, allowed=DOCUMENT_KINDS, unsupported_message=UNSUPPORTED)
+    except UploadRejected as e:
+        reason = ("too_large" if isinstance(e, UploadTooLarge)
+                  else "unsupported_type" if isinstance(e, UnsupportedType) else "unreadable")
+        log.info("upload_rejected", extra={"user_id": user.id, "source": source_type, "reason": reason})
         submission = Submission(user_id=user.id, source_type=source_type, original_filename=name,
-                                status="failed",
-                                error_message=f"Unsupported file type. Allowed: {', '.join(ALLOWED_EXT)}")
+                                status="failed", error_message=str(e))
         db.add(submission)
         db.commit()
         db.refresh(submission)
         return submission
 
-    data = file.file.read()
+    data = upload.data
     digest = sha256_of(data)
     if find_counted_duplicate(db, user.id, source_type, digest):
         duplicate = Submission(user_id=user.id, source_type=source_type, original_filename=name,
@@ -98,7 +99,7 @@ def _process_one(user: User, file: UploadFile, source_type: str, parser_fn, db: 
         db.refresh(duplicate)
         return duplicate
 
-    saved_path = _save_upload(file, data)
+    saved_path = store(upload, UPLOAD_DIR)
     submission = Submission(user_id=user.id, source_type=source_type, original_filename=name,
                             status="pending", content_hash=digest)
     db.add(submission)
@@ -106,7 +107,9 @@ def _process_one(user: User, file: UploadFile, source_type: str, parser_fn, db: 
     db.refresh(submission)
 
     try:
-        parsed = parser_fn(saved_path, name)
+        # The parsers pick PDF or image handling from the name they are given, so give them
+        # the stored name (whose extension is the detected type), not the client's.
+        parsed = parser_fn(saved_path, os.path.basename(saved_path))
         submission.raw_text = parsed["raw_text"]
         if apply_identity(submission, user, source_type, parsed["raw_text"]):
             db.flush()
@@ -130,15 +133,20 @@ def _load_user(db: Session, user_id: int) -> User:
     return user
 
 
-@router.post("/linkedin/{user_id}", response_model=SubmissionOut)
+@router.post("/linkedin/{user_id}", response_model=SubmissionOut, dependencies=[Depends(rate_limit("upload"))])
 def upload_linkedin(user_id: int, file: UploadFile = File(...), db: Session = Depends(get_db), _=Depends(authorize_user)):
     """A screenshot (PNG/JPG/WEBP, needs Tesseract installed) or LinkedIn's 'Save to PDF' export."""
     user = _load_user(db, user_id)
     return _process_one(user, file, "linkedin", parse_linkedin_screenshot, db)
 
 
-@router.post("/certificate/{user_id}", response_model=list[SubmissionOut])
+@router.post("/certificate/{user_id}", response_model=list[SubmissionOut], dependencies=[Depends(rate_limit("upload"))])
 def upload_certificates(user_id: int, files: list[UploadFile] = File(...), db: Session = Depends(get_db), _=Depends(authorize_user)):
     """Every file in the batch is scanned, one by one. A bad file gets its own error and the rest still run."""
     user = _load_user(db, user_id)
+    if len(files) > settings.max_files_per_batch:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Too many files at once. Upload at most {settings.max_files_per_batch} certificates per batch.",
+        )
     return [_process_one(user, f, "certificate", parse_certificate, db) for f in files]

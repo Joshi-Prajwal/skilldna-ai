@@ -164,6 +164,45 @@ Important variables may include:
 - `DATABASE_URL`
 - `TESSERACT_CMD` for Windows OCR install setup
 
+`backend/.env.example` lists every variable with its default. All settings are read once, in `backend/app/config.py`.
+
+### Supported Python versions
+
+| Python | Status |
+|---|---|
+| 3.12 | Supported. The Docker image (`backend/Dockerfile`) uses `python:3.12-slim`. |
+| 3.13 | Supported. CI (`.github/workflows/ci.yml`) runs the tests on 3.13. |
+| 3.14 | Not supported with the pinned requirements. `pydantic==2.9.2` and `Pillow==10.4.0` publish no 3.14 wheels, so `pip install -r requirements.txt` tries to build them from source and fails. |
+
+The pins in `requirements.txt` are unchanged. If you only have Python 3.14, the tests do pass with newer `pydantic` and `Pillow` installed by hand, but that combination is not what Docker or CI run.
+
+## Production configuration
+
+Set `ENV=production` on any real deployment. With it set, the backend **refuses to start** unless:
+
+- `SECRET_KEY` is set, is at least 32 characters, and is not the development default. Generate one with `python -c "import secrets; print(secrets.token_hex(32))"`.
+- `CORS_ORIGINS` lists the exact frontend origin(s), comma-separated. `*` is not accepted.
+
+Without `ENV=production` the app runs in development mode: it falls back to a built-in secret (with a warning) and allows the local Vite origins (`localhost` and `127.0.0.1` on ports 5173 and 4173).
+
+What the backend enforces:
+
+- **CORS:** explicit origins only; methods `GET, POST, PUT, OPTIONS`; headers `Authorization` and `Content-Type`; no cookies.
+- **Uploads:** 10 MB per file (`MAX_UPLOAD_MB`), checked while reading. The file type is taken from the file's first bytes, not its name or content type. PDFs must open, must not be password-protected and may have at most 15 pages (`MAX_PDF_PAGES`). Files are stored under a random server-chosen name inside `backend/uploads/`; the client's filename is kept only as a display label. A batch may hold at most 10 certificates.
+- **Rate limits, per minute:** sign-in and sign-up 10 per IP; uploads and GitHub analysis 20 per user; assistant and AI interview 30 per user. Over the limit returns `429` with a `Retry-After` header. Set `RATE_LIMIT_ENABLED=0` to turn it off (tests and the e2e suites do).
+- **Sign-in:** an unknown email and a wrong password get the same response in the same time. After 5 failed attempts for one email from one address, sign-in returns `429` for 30 seconds, doubling on each further failure up to 15 minutes.
+- **Tokens:** JWTs carry a unique `jti` and last `JWT_TTL_MINUTES` (default 7 days). Tokens issued before `jti` existed keep working until they expire.
+- **Headers:** every response carries `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and a `Content-Security-Policy`; `Strict-Transport-Security` is added in production.
+- **Health:** `GET /health` runs a database query and returns `503` if it fails.
+- **Logs:** one JSON line per request on stderr. Passwords, tokens and document text are never logged; a filter redacts them if a log call ever includes one.
+
+Limits to know about:
+
+- The rate limiter and sign-in lockout live in memory, per process. With several workers each one counts separately, and counters reset on restart.
+- Behind a reverse proxy every request arrives from the proxy's address. Set `TRUST_PROXY_HEADERS=1` so the client address is read from `X-Forwarded-For`. Leave it off when there is no proxy, because the header can then be forged.
+- The upload size limit is enforced when the backend reads the file, after the web server has received it. Also set a body-size limit on the proxy (for example `client_max_body_size` in nginx).
+- There is no token revocation list yet; `jti` is there so one can be added.
+
 ## OCR Setup
 
 OCR is required for LinkedIn screenshots and image-based certificate uploads.

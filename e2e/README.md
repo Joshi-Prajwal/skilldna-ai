@@ -3,7 +3,8 @@
 These drive the real app in a headless Chrome: register, dashboard, improve plan, daily challenge, and the proctored mock exam.
 
 1. Start the backend on port 8300 with a fresh database:
-   `DATABASE_URL=sqlite:////tmp/e2e.db uvicorn app.main:app --port 8300` (run from `backend/`)
+   `DATABASE_URL=sqlite:////tmp/e2e.db RATE_LIMIT_ENABLED=0 uvicorn app.main:app --port 8300` (run from `backend/`)
+   The suites sign up and sign in many times a minute from one address, so the rate limiter is turned off for the run.
 2. Build and serve the frontend pointed at it:
    `VITE_API_URL=http://127.0.0.1:8300 npm run build` then `npx vite preview --port 4173` (run from `frontend/`)
 3. Run the checks from this folder:
