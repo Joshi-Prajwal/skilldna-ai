@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+@import "./fonts.css";
 @import "tailwindcss";
 
 /* Design tokens (docs/design/DESIGN_PLAN.md, section 2). Utilities (bg-paper, text-ink,
@@ -56,9 +56,11 @@
   --color-signal-coral: var(--color-gap);
   --color-signal-coral-soft: var(--color-gap-soft);
 
-  --font-display: 'Space Grotesk', sans-serif;
-  --font-body: 'Inter', sans-serif;
-  --font-mono: 'IBM Plex Mono', monospace;
+  --font-display: 'Space Grotesk', 'Inter Fallback', system-ui, sans-serif;
+  --font-body: 'Inter', 'Inter Fallback', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  /* One word per headline, nowhere else (font-accent). Always italic. */
+  --font-accent: 'Instrument Serif', Georgia, 'Times New Roman', serif;
 
   /* Radii. Named by use, not size, so Tailwind's own rounded-md/lg/xl keep their values. */
   --radius-control: 16px;   /* inputs, small cards */
@@ -183,6 +185,16 @@ body {
 
 .font-display { font-family: var(--font-display); }
 .font-mono { font-family: var(--font-mono); }
+/* The serif has no upright cut loaded, so the accent is italic wherever it is used. */
+.font-accent {
+  font-family: var(--font-accent);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  /* The serif's letters are smaller than Space Grotesk's at the same size; this evens them out. */
+  font-size: 1.14em;
+  line-height: 0.9;
+}
 
 .grain {
   background-image: radial-gradient(circle at 1px 1px, rgba(16,21,26,0.04) 1px, transparent 0);

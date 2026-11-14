@@ -215,7 +215,7 @@ export default function Landing() {
             </p>
             <h1 className="font-display text-5xl md:text-6xl font-medium leading-[1.05] tracking-tight mb-6">
               <span data-hero-line className="block">Your skills,</span>
-              <span data-hero-line className="block italic font-normal">verified</span>
+              <span data-hero-line className="block font-accent">verified</span>
               <span data-hero-line className="block">not just claimed.</span>
             </h1>
             <p data-hero-sub className="text-ink-soft text-lg leading-relaxed mb-8 max-w-md">

@@ -47,6 +47,7 @@ All notable changes to this project will be documented in this file.
   - B19: in the admin user list, registering counts as the first sign-in.
   - Also: "1 admin" instead of "1 admins" on the admin page.
 - Design plan step 1 (tokens): the evidence-source palette (resume violet, GitHub teal, LinkedIn blue, certificates amber, gap coral, each with a pastel-card and a text shade, in both themes), navy band, action and focus colours, radii (`rounded-control/card/block/pill`), three shadows, layers, durations and easings, all in `src/index.css`. The older colour names are aliases of the new ones, so no screen changed (checked by comparing all 68 views pixel by pixel). `src/test/tokens.test.js` checks the values and the WCAG AA contrast of every text pair.
+- Design plan step 2 (fonts): Space Grotesk, Inter, IBM Plex Mono and Instrument Serif Italic are self-hosted from `@fontsource` packages (Latin subset, 119 kB, two files preloaded); the Google Fonts import is removed. New `font-accent` utility for the one serif word per headline. `npm run build` now runs `scripts/check-budget.mjs`, which fails the build when a performance budget is exceeded.
 
 ## 2.0.0 - 2026-09-23
 
