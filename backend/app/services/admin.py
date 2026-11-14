@@ -328,7 +328,8 @@ def list_users(db: Session, *, search: str = "", page: int = 1, page_size: int =
     submissions = dict(db.query(Submission.user_id, func.count(Submission.id))
                        .filter(Submission.user_id.in_(ids)).group_by(Submission.user_id).all()) if ids else {}
     last_login = dict(db.query(ActivityLog.user_id, func.max(ActivityLog.created_at))
-                      .filter(ActivityLog.user_id.in_(ids), ActivityLog.action == activity.LOGIN_SUCCESS)
+                      .filter(ActivityLog.user_id.in_(ids),
+                              ActivityLog.action.in_((activity.LOGIN_SUCCESS, activity.REGISTER)))
                       .group_by(ActivityLog.user_id).all()) if ids else {}
     items = [{**user_summary(u), "submissions": submissions.get(u.id, 0),
               "last_login_at": _as_utc(last_login.get(u.id))} for u in rows]

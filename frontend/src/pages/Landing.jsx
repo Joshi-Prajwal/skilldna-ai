@@ -142,6 +142,7 @@ export default function Landing() {
     gsap.utils.toArray("[data-count]", root.current).forEach((el) => {
       const target = parseFloat(el.dataset.count);
       const obj = { val: 0 };
+      el.textContent = "0"; // the markup holds the final number; with motion we count up to it
       gsap.to(obj, {
         val: target,
         duration: 1.4,
@@ -323,18 +324,18 @@ export default function Landing() {
               <div className="flex gap-8 font-mono text-sm">
                 <div>
                   <p className="text-3xl font-display text-helix-violet mb-1">
-                    <span data-count="1">0</span> source
+                    <span data-count="1">1</span> source
                   </p>
                   <p className="text-paper/50">
-                    ~<span data-count="55">0</span> / 100
+                    ~<span data-count="55">55</span> / 100
                   </p>
                 </div>
                 <div>
                   <p className="text-3xl font-display text-helix-teal mb-1">
-                    <span data-count="3">0</span> sources
+                    <span data-count="3">3</span> sources
                   </p>
                   <p className="text-paper/50">
-                    ~<span data-count="90">0</span> / 100
+                    ~<span data-count="90">90</span> / 100
                   </p>
                 </div>
               </div>

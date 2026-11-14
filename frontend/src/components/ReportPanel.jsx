@@ -11,6 +11,7 @@ import {
   Cell,
 } from "recharts";
 import Helix from "./Helix";
+import { AXIS_LABEL_TICK, AXIS_TICK, CHART, TOOLTIP_STYLE, skillLabel } from "../lib/chartTheme";
 import Icon from "../ui/Icon";
 
 /* ── animated counter (GSAP) ────────────────────────────────────────
@@ -245,7 +246,7 @@ export default function ReportPanel({ report, loading }) {
   const srcScores = report.source_scores || {};
   const chartData = [...report.all_scores]
     .sort((a, b) => b.score - a.score)
-    .map((s) => ({ name: s.skill_name, score: s.score, category: s.category }));
+    .map((s) => ({ name: skillLabel(s), score: s.score, category: s.category }));
 
   return (
     <div className="space-y-8">
@@ -333,17 +334,17 @@ export default function ReportPanel({ report, loading }) {
           <p className="font-display font-medium mb-4">Skill scores by evidence strength</p>
           <ResponsiveContainer width="100%" height={Math.max(220, chartData.length * 34)}>
             <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 24 }}>
-              <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11, fontFamily: "IBM Plex Mono" }} stroke="#D8DBD3" />
+              <XAxis type="number" domain={[0, 100]} tick={AXIS_TICK} stroke={CHART.line} />
               <YAxis
                 dataKey="name"
                 type="category"
                 width={110}
-                tick={{ fontSize: 12, fontFamily: "Inter" }}
-                stroke="#D8DBD3"
+                tick={AXIS_LABEL_TICK}
+                stroke={CHART.line}
               />
               <Tooltip
                 formatter={(v) => [`${v.toFixed(1)} / 100`, "Score"]}
-                contentStyle={{ fontFamily: "IBM Plex Mono", fontSize: 12, borderRadius: 8 }}
+                contentStyle={TOOLTIP_STYLE}
               />
               <Bar dataKey="score" radius={[0, 6, 6, 0]} maxBarSize={18}>
                 {chartData.map((entry, i) => (
@@ -370,7 +371,7 @@ export default function ReportPanel({ report, loading }) {
           <ul className="space-y-2.5">
             {report.strengths.map((s) => (
               <li key={s.skill_name} className="flex items-center justify-between text-sm">
-                <span>{s.skill_name}</span>
+                <span>{skillLabel(s)}</span>
                 <ScoreBadge score={s.score} />
               </li>
             ))}
@@ -385,7 +386,7 @@ export default function ReportPanel({ report, loading }) {
             <ul className="space-y-2.5">
               {report.gaps.map((s) => (
                 <li key={s.skill_name} className="flex items-center justify-between text-sm">
-                  <span>{s.skill_name}</span>
+                  <span>{skillLabel(s)}</span>
                   <ScoreBadge score={s.score} />
                 </li>
               ))}

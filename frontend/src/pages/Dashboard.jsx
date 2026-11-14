@@ -9,6 +9,7 @@ import Icon from "../ui/Icon";
 import FeatureCard from "../components/FeatureCard";
 import AmbientBackground from "../components/AmbientBackground";
 import { useGsap } from "../lib/motion";
+import { formatDate, formatLongDate } from "../lib/dates";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -72,21 +73,21 @@ export default function Dashboard() {
 
   const planItems = practice.plan.map((row) => ({
     key: `${row.day}-${row.role}`,
-    when: row.day,
+    when: formatDate(row.day),
     label: row.role,
     value: `${Math.round(row.progress_percent)}%`,
     tone: "text-helix-teal",
   }));
   const dailyItems = (practice.daily?.days || []).map((d) => ({
     key: `${d.day}-${d.skill}`,
-    when: d.day,
+    when: formatDate(d.day),
     label: d.skill,
     value: d.correct ? `+${d.points}` : "missed",
     tone: d.correct ? "text-helix-teal" : "text-signal-coral",
   }));
   const mockItems = practice.mock.map((m) => ({
     key: String(m.id),
-    when: new Date(m.started_at).toLocaleDateString(),
+    when: formatDate(m.started_at),
     label: `${m.kind === "test" ? "Test" : "Interview"} · ${m.role}`,
     value: m.score != null ? `${Math.round(m.score)}/100` : m.status,
     tone: m.violation_count ? "text-signal-coral" : "text-ink",
@@ -119,7 +120,7 @@ export default function Dashboard() {
       <main className="relative z-10 max-w-6xl mx-auto px-6 md:px-10 py-10">
         <div data-dash-header className="mb-8">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-helix-teal mb-1.5">
-            {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
+            {formatLongDate()}
           </p>
           <h1 className="font-display text-2xl md:text-3xl font-medium tracking-tight">
             Welcome back{firstName ? `, ${firstName}` : ""}.

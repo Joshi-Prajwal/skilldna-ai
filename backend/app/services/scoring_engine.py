@@ -42,6 +42,13 @@ class SkillResult:
     sources: list[str] = field(default_factory=list)
     user_id: int | None = None
 
+    @property
+    def display_name(self) -> str:
+        """The name to show people. `skill_name` stays lowercase: it is the matching key."""
+        from app.services.roadmap import display_name
+
+        return display_name(self.skill_name)
+
 
 def _noisy_or(confidences: list[float]) -> float:
     prob_none = 1.0
@@ -236,6 +243,11 @@ def build_report(db: Session, user_id: int) -> dict:
     }
 
 
+def _shown(score) -> str:
+    """The skill's display name ('FastAPI'), falling back to the stored name."""
+    return getattr(score, "display_name", None) or score.skill_name
+
+
 def _generate_recommendations(strengths, gaps, all_scores, source_types_used) -> list[str]:
     """Rule-based, but specific: every recommendation names real skills
     from this user's actual data and gives a concrete next action, not a
@@ -264,15 +276,15 @@ def _generate_recommendations(strengths, gaps, all_scores, source_types_used) ->
         if gap.skill_name in SKILL_SPECIFIC_GAP_ACTIONS:
             action = SKILL_SPECIFIC_GAP_ACTIONS[gap.skill_name]
         else:
-            action = GAP_ACTION_BY_CATEGORY[gap.category].format(skill=gap.skill_name.title())
-        recs.append(f"'{gap.skill_name}' is at {gap.score:.0f}/100 — {action}.")
+            action = GAP_ACTION_BY_CATEGORY[gap.category].format(skill=_shown(gap))
+        recs.append(f"'{_shown(gap)}' is at {gap.score:.0f}/100 — {action}.")
 
     # 3. Single-source strengths worth reinforcing (skills that scored
     # well but are still resting on only one source, so they're one
     # source loss away from looking unverified).
     fragile_strengths = [s for s in strengths if s.sources and len(s.sources) == 1]
     if fragile_strengths:
-        names = ", ".join(f"'{s.skill_name}'" for s in fragile_strengths[:3])
+        names = ", ".join(f"'{_shown(s)}'" for s in fragile_strengths[:3])
         recs.append(
             f"{names} score{'s' if len(fragile_strengths) == 1 else ''} well but "
             f"each rest{'s' if len(fragile_strengths) == 1 else ''} on a single source. "

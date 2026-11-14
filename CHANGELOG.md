@@ -36,6 +36,16 @@ All notable changes to this project will be documented in this file.
   - Frontend: `/app/admin` (admins only), an Admin link in the header for admins, stat tiles, three lazy-loaded charts, and Users, Submissions and Activity tabs.
   - **Changed:** CORS now also allows `PATCH` and `DELETE`, which the admin page uses.
   - Tests changed because the facts they asserted changed: the CORS method list, the migration head, and the delete-route reminder (now a check that the one DELETE route logs).
+- Design research: `docs/design/DESIGN_PLAN.md` (audit, tokens, type, components, wireframes, accessibility, honesty rules, build order and performance budget) and 68 "before" screenshots in `docs/design/before/`. No application code changed.
+- Design plan step 0 (bugs found in the "before" screenshots; numbers refer to `docs/design/DESIGN_PLAN.md`):
+  - B4: the landing page's comparison numbers are in the markup, so they are correct with reduced motion instead of stuck at 0.
+  - B6: chart axis text and grid lines use theme tokens (`src/lib/chartTheme.js`); skill names on the report chart were nearly invisible in the light theme.
+  - B10: one date format everywhere, "14 Nov 2026" (`src/lib/dates.js`). Pages no longer call `toLocale…String` themselves.
+  - B11: the daily challenge starts on the user's own role (target role, or best fit) instead of always "Full-Stack Developer".
+  - B12: report scores carry a new `display_name` ("FastAPI", "PostgreSQL"); `skill_name` is unchanged. Recommendations use the same spelling.
+  - B13: the sign-up form no longer uses a real person's name as its example.
+  - B19: in the admin user list, registering counts as the first sign-in.
+  - Also: "1 admin" instead of "1 admins" on the admin page.
 
 ## 2.0.0 - 2026-09-23
 

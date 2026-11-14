@@ -12,6 +12,7 @@ import EmptyState from "../ui/EmptyState";
 import { SkeletonLines } from "../ui/Skeleton";
 import { useToast } from "../ui/useToast";
 import ScrollProgress from "../components/ScrollProgress";
+import { formatDate } from "../lib/dates";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -185,7 +186,7 @@ export default function Profile() {
                       .map((h, i) => (
                         <li key={`${h.kind}-${i}`} className="relative">
                           <span className={`absolute -left-[31px] top-1.5 h-2.5 w-2.5 rounded-full ${h.tone === "coral" ? "bg-signal-coral" : h.tone === "teal" ? "bg-helix-teal" : "bg-helix-violet"}`} />
-                          <p className="font-mono text-[11px] text-ink-soft">{String(h.at || "").slice(0, 10)} · {h.kind}</p>
+                          <p className="font-mono text-[11px] text-ink-soft">{formatDate(h.at)} · {h.kind}</p>
                           <p className="text-sm font-medium">{h.title}</p>
                           <p className="text-xs text-ink-soft">{h.detail}</p>
                         </li>

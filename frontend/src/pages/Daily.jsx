@@ -8,12 +8,14 @@ import Appear from "../components/Appear";
 import HistoryPanel from "../components/HistoryPanel";
 import { useToast } from "../ui/useToast";
 import RichText from "../ui/RichText";
+import { formatDate } from "../lib/dates";
 
 const DEFAULT_ROLE = "Full-Stack Developer";
 
 export default function Daily() {
   const [roles, setRoles] = useState([DEFAULT_ROLE]);
-  const [role, setRole] = useState(DEFAULT_ROLE);
+  // null until we know the user's own role, so the first question is asked for the right one.
+  const [role, setRole] = useState(null);
   const [today, setToday] = useState(null);
   const [history, setHistory] = useState(null);
   const [emailOptIn, setEmailOptIn] = useState(false);
@@ -30,10 +32,16 @@ export default function Daily() {
   // Roles are shared and cached by the API client, so this costs no extra request on most visits.
   useEffect(() => {
     api.mockRoles().then((r) => setRoles(r.roles)).catch(() => {});
+    // Same rule as the plan: the target role the user chose, or the one their evidence fits best.
+    Promise.resolve()
+      .then(() => api.profileGet())
+      .then((p) => setRole(p?.effective_role || DEFAULT_ROLE))
+      .catch(() => setRole(DEFAULT_ROLE));
   }, []);
 
   // One request loads the question, the streak, and the reminder state together.
   useEffect(() => {
+    if (!role) return undefined;
     let cancelled = false;
     setError(null);
     setChoice(null);
@@ -137,7 +145,7 @@ export default function Daily() {
           description="Most days cover your skill gaps. Every third day explores a skill outside them. Some questions are multiple choice, and some ask you to type a short answer."
         >
           <label htmlFor="daily-role" className="font-mono text-xs uppercase tracking-widest text-ink-soft">Target role</label>
-            <select id="daily-role" value={role} onChange={(e) => setRole(e.target.value)} className="rounded-xl border border-line px-4 py-2 bg-surface">
+            <select id="daily-role" value={role || DEFAULT_ROLE} onChange={(e) => setRole(e.target.value)} className="rounded-xl border border-line px-4 py-2 bg-surface">
               {roles.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
         </PageHeader>
@@ -165,7 +173,7 @@ export default function Daily() {
         {today && (
           <section className="rounded-2xl border border-line bg-surface p-6 space-y-5">
             <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">
-              {today.date} · {today.challenge.skill}{today.explore ? " · exploration" : ""}{isText ? " · type your answer" : ""}
+              {formatDate(today.date)} · {today.challenge.skill}{today.explore ? " · exploration" : ""}{isText ? " · type your answer" : ""}
             </p>
             <h2 className="font-display text-xl font-medium"><RichText text={today.challenge.question} /></h2>
 
@@ -259,7 +267,7 @@ export default function Daily() {
           <ul className="divide-y divide-line text-sm">
             {history?.days.map((d) => (
               <li key={`${d.day}-${d.skill}`} className="py-2 flex justify-between gap-4">
-                <span className="font-mono text-xs text-ink-soft">{d.day}</span>
+                <span className="font-mono text-xs text-ink-soft">{formatDate(d.day)}</span>
                 <span>{d.skill}</span>
                 <span className={d.correct ? "text-helix-teal" : "text-signal-coral"}>{d.correct ? `+${d.points}` : "missed"}</span>
               </li>

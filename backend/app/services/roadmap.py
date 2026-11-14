@@ -279,6 +279,24 @@ def _pretty(skill: str) -> str:
     return _display_names().get(skill.lower(), skill)
 
 
+# Short names that are written in capitals. Used only for skills no role lists.
+_ACRONYMS = {"sql", "css", "html", "aws", "gcp", "api", "ai", "ml", "nlp", "ui", "ux", "php", "ci/cd", "oop", "etl"}
+
+
+def display_name(skill: str) -> str:
+    """How a skill is written for people: 'fastapi' -> 'FastAPI', 'data analysis' -> 'Data Analysis'.
+
+    Skills are stored lowercase so sources can be matched. Role lists carry the proper
+    spelling; anything else gets capital initials, with common acronyms in capitals.
+    """
+    known = _display_names().get((skill or "").lower())
+    if known:
+        return known
+    if not skill or skill != skill.lower():
+        return skill
+    return " ".join(word.upper() if word in _ACRONYMS else word[:1].upper() + word[1:] for word in skill.split(" "))
+
+
 def _slug(skill: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", skill.lower()).strip("-")
 

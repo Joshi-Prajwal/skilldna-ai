@@ -60,7 +60,8 @@ class SubmissionOut(BaseModel):
 
 
 class SkillScoreOut(BaseModel):
-    skill_name: str
+    skill_name: str  # lowercase matching key, unchanged
+    display_name: Optional[str] = None  # how to show it: "FastAPI", "Data Analysis"
     category: Optional[str] = None
     score: float
     sources: Optional[list[str]] = None

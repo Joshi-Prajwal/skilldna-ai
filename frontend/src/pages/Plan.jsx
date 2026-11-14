@@ -15,6 +15,7 @@ import PageHeader from "../ui/PageHeader";
 import Badge from "../ui/Badge";
 import ScrollProgress from "../components/ScrollProgress";
 import Icon from "../ui/Icon";
+import { formatDate } from "../lib/dates";
 
 const DEFAULT_ROLE = "Full-Stack Developer";
 
@@ -268,7 +269,7 @@ export default function Plan() {
           <ul className="divide-y divide-line text-sm">
             {history.rows.slice(0, 30).map((row) => (
               <li key={`${row.day}-${row.role}`} className="py-3 grid grid-cols-[6rem_1fr_auto] items-center gap-4">
-                <span className="font-mono text-xs text-ink-soft">{row.day}</span>
+                <span className="font-mono text-xs text-ink-soft">{formatDate(row.day)}</span>
                 <span>
                   {row.role}
                   <span className="block text-xs text-ink-soft">{row.tasks_done} of {row.tasks_total} tasks · {row.gap_count} gaps</span>

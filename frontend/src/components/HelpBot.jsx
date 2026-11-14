@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
+import { formatDate } from "../lib/dates";
 
 /*
  * A round help button in the bottom-right corner. Opens a small chat for questions about the app.
@@ -86,7 +87,7 @@ export default function HelpBot() {
                     <ol className="mt-2 space-y-1.5 text-xs">
                       {m.schedule.filter((d) => d.tasks.length).slice(0, 7).map((d) => (
                         <li key={d.day}>
-                          <span className="font-mono text-ink-soft">{d.day}</span>{" "}
+                          <span className="font-mono text-ink-soft">{formatDate(d.day)}</span>{" "}
                           {d.tasks.map((t) => t.skill).join(", ")}
                         </li>
                       ))}

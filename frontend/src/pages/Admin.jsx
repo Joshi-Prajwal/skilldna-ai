@@ -10,6 +10,7 @@ import Button from "../ui/Button";
 import EmptyState from "../ui/EmptyState";
 import Skeleton, { SkeletonLines } from "../ui/Skeleton";
 import { useToast } from "../ui/useToast";
+import { formatDateTime } from "../lib/dates";
 
 // Recharts is only downloaded when an admin opens this page.
 const AdminCharts = lazy(() => import("../components/AdminCharts"));
@@ -29,11 +30,7 @@ const STATUS_TONE = { processed: "teal", failed: "coral", name_mismatch: "coral"
 const INPUT = "rounded-full border border-line bg-surface px-4 py-2 text-sm text-ink placeholder:text-ink-soft focus-visible:outline-helix-teal";
 const CELL = "px-3 py-2.5 align-top";
 
-function when(value) {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
-}
+const when = (value) => formatDateTime(value);
 
 function fileSize(bytes) {
   if (bytes == null) return "—";
@@ -339,7 +336,7 @@ function Overview({ stats }) {
   return (
     <section aria-label="Platform numbers" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       <Tile label="Users" value={stats.users.total}
-            note={`${stats.users.active} active · ${stats.users.disabled} disabled · ${stats.users.admins} admins`} />
+            note={`${stats.users.active} active · ${stats.users.disabled} disabled · ${stats.users.admins} ${stats.users.admins === 1 ? "admin" : "admins"}`} />
       <Tile label="New in 30 days" value={stats.users.new_last_30_days} />
       <Tile label="Assessments completed" value={stats.assessments_completed} note="Users with a SkillDNA score" />
       <Tile label="Average score" value={stats.average_score} note="Out of 100" />

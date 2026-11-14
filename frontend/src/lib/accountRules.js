@@ -52,6 +52,6 @@ export function checkFullName(input) {
   if (name.length > 60) return { ok: false, message: "Name is too long (60 characters at most)." };
   if (!/^[A-Za-z][A-Za-z.'\- ]*$/.test(name)) return { ok: false, message: "Name can only use letters, spaces, dots, apostrophes and hyphens." };
   const parts = name.split(" ").filter((p) => p.replace(/[.'-]/g, "").length >= 2);
-  if (parts.length < 2) return { ok: false, message: "Enter your first and last name, for example Tarun Example." };
+  if (parts.length < 2) return { ok: false, message: "Enter your first and last name." };
   return { ok: true, value: name };
 }

@@ -4,31 +4,23 @@ import {
 import Panel from "../ui/Panel";
 import EmptyState from "../ui/EmptyState";
 import { prefersReducedMotion } from "../lib/motion";
+import { AXIS_TICK, CHART, TOOLTIP_STYLE } from "../lib/chartTheme";
+import { formatDate, formatShortDay } from "../lib/dates";
 
 /*
  * The three admin charts. Loaded lazily by the admin page, so Recharts is only downloaded by
  * admins who open it. Colours come from the theme tokens, so both themes work. Each chart has
  * a one-line text summary for screen readers.
  */
-const TEAL = "var(--color-helix-teal)";
-const VIOLET = "var(--color-helix-violet)";
-const LINE = "var(--color-line)";
-const TICK = { fontSize: 11, fontFamily: "IBM Plex Mono", fill: "var(--color-ink-soft)" };
-const TOOLTIP = {
-  contentStyle: {
-    fontFamily: "IBM Plex Mono", fontSize: 12, borderRadius: 8,
-    background: "var(--color-surface)", border: "1px solid var(--color-line)", color: "var(--color-ink)",
-  },
-};
-
-function shortDate(iso) {
-  const [, month, day] = iso.split("-");
-  return `${day}/${month}`;
-}
+const TEAL = CHART.teal;
+const VIOLET = CHART.violet;
+const LINE = CHART.line;
+const TICK = AXIS_TICK;
+const TOOLTIP = { contentStyle: TOOLTIP_STYLE };
 
 export default function AdminCharts({ stats }) {
   const animate = !prefersReducedMotion();
-  const signups = stats.new_users_per_day.map((d) => ({ ...d, label: shortDate(d.date) }));
+  const signups = stats.new_users_per_day.map((d) => ({ ...d, label: formatShortDay(d.date) }));
   const signupTotal = signups.reduce((sum, d) => sum + d.count, 0);
   const buckets = stats.score_distribution.map((b) => ({ ...b, range: `${b.min}–${b.max}` }));
   const scored = buckets.reduce((sum, b) => sum + b.count, 0);
@@ -47,7 +39,7 @@ export default function AdminCharts({ stats }) {
                 <CartesianGrid stroke={LINE} strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="label" tick={TICK} stroke={LINE} interval={4} />
                 <YAxis allowDecimals={false} tick={TICK} stroke={LINE} />
-                <Tooltip {...TOOLTIP} labelFormatter={(_, items) => items?.[0]?.payload?.date || ""} />
+                <Tooltip {...TOOLTIP} labelFormatter={(_, items) => formatDate(items?.[0]?.payload?.date, "")} />
                 <Line type="monotone" dataKey="count" name="New users" stroke={TEAL} strokeWidth={2}
                       dot={false} isAnimationActive={animate} />
               </LineChart>

@@ -163,7 +163,8 @@ def test_report_response_is_unchanged_by_the_fix():
                            "all_scores", "recommendations"}
     assert report["user_id"] == uid and report["overall_score"] > 0 and report["all_scores"]
     for item in report["all_scores"] + report["strengths"] + report["gaps"]:
-        assert set(item) == {"skill_name", "category", "score", "sources"}
+        assert set(item) == {"skill_name", "display_name", "category", "score", "sources"}  # display_name was added
+        assert item["skill_name"] == item["skill_name"].lower(), "the matching key is unchanged"
         assert item["sources"] == ["resume"]
     assert set(report["source_scores"]) == {"resume", "github", "linkedin", "certificate"}
     assert report["overall_score"] == round(sum(report["source_scores"].values()), 1)
@@ -389,8 +390,11 @@ def test_user_rows_carry_useful_fields_and_no_secrets():
     assert set(row) == {"id", "name", "email", "role", "is_active", "created_at", "submissions", "last_login_at"}
     assert row["submissions"] == 1 and row["role"] == "user" and row["is_active"] is True
     assert datetime.fromisoformat(row["last_login_at"].replace("Z", "+00:00")).utcoffset() == timedelta(0)
-    never = _account()[2]
-    assert client.get("/admin/users", params={"search": never}, headers=headers).json()["items"][0]["last_login_at"] is None
+    # Registering signs you in, so a brand-new account already has a last sign-in.
+    fresh = client.get("/admin/users", params={"search": _account()[2]}, headers=headers).json()["items"][0]
+    assert fresh["last_login_at"] is not None
+    assert abs((datetime.fromisoformat(fresh["last_login_at"].replace("Z", "+00:00"))
+                - datetime.fromisoformat(fresh["created_at"].replace("Z", "+00:00"))).total_seconds()) < 5
 
 
 @pytest.mark.parametrize("params", [{"page": 0}, {"page_size": 0}, {"page_size": 101}, {"sort": "hashed_password"}, {"order": "sideways"}])

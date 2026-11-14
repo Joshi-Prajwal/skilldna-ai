@@ -11,6 +11,7 @@ import useSpeechMonitor from "../lib/useSpeechMonitor";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
 import RichText from "../ui/RichText";
+import { formatDate, formatTime } from "../lib/dates";
 
 /*
  * Proctored mock exam. Phases:
@@ -461,7 +462,7 @@ export default function MockExam() {
               <ul className="divide-y divide-line text-sm">
                 {sessions.rows.slice(0, 20).map((row) => (
                   <li key={row.id} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 py-3">
-                    <span className="font-mono text-xs text-ink-soft">{new Date(row.started_at).toLocaleDateString()}</span>
+                    <span className="font-mono text-xs text-ink-soft">{formatDate(row.started_at)}</span>
                     <span>
                       {row.kind === "test" ? "Mock test" : "Mock interview"} · {row.role}
                       <span className={`block text-xs ${row.violation_count ? "text-signal-coral" : "text-ink-soft"}`}>
@@ -641,7 +642,7 @@ export default function MockExam() {
                 {session.integrity.flags.map((f, i) => (
                   <li key={i} className="flex justify-between gap-4">
                     <span>{f.label}</span>
-                    <span className="font-mono text-xs text-ink-soft">{f.at ? new Date(f.at).toLocaleTimeString() : ""}</span>
+                    <span className="font-mono text-xs text-ink-soft">{formatTime(f.at)}</span>
                   </li>
                 ))}
               </ul>
@@ -663,7 +664,7 @@ export default function MockExam() {
                 {(session.violations || session.integrity?.flags || []).map((v, i) => (
                   <li key={i} className="flex justify-between gap-4">
                     <span>{v.label || v.type}</span>
-                    <span className="font-mono text-xs text-ink-soft">{v.at ? new Date(v.at).toLocaleTimeString() : ""}</span>
+                    <span className="font-mono text-xs text-ink-soft">{formatTime(v.at)}</span>
                   </li>
                 ))}
               </ul>

@@ -128,7 +128,7 @@ export default function Login() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="w-full mt-1 rounded-xl border border-line px-4 py-3 focus:outline-none focus:border-helix-teal bg-surface"
-                    placeholder="Tarun Example"
+                    placeholder="Your full name"
                     autoComplete="name"
                   />
                   <p className="text-[11px] font-mono text-ink-soft mt-1">
