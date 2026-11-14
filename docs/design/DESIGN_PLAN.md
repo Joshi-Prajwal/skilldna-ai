@@ -1,6 +1,6 @@
 # SkillDNA AI: design plan
 
-Status: proposal, waiting for approval. No application code has been changed.
+Status: approved on 2026-11-14. Step 0 (bug fixes) and step 1 (tokens) are done; see section 9 for the decisions taken.
 Written 2026-11-14 against branch `v3-finish`.
 
 **The idea in one line.** Every skill is a *claim* until a second source confirms it. The interface should make that visible everywhere: a claim is one strand, a confirmation is the second strand, and each source has its own colour that never changes.
@@ -73,13 +73,15 @@ All tokens live in `src/index.css` under `@theme`, as today, so Tailwind utiliti
 
 | Source | Token | Base | Pastel card (light) | On dark theme | Card on dark theme | Text on light* |
 |---|---|---|---|---|---|---|
-| Resume | `--color-resume` | `#6C5CE0` | `#E9E6FB` | `#9C8EFF` | `#262347` | `#5546C4` |
-| GitHub | `--color-github` | `#0F9E8E` | `#D5F0EC` | `#3CCFB4` | `#12332F` | `#0B7A6E` |
+| Resume | `--color-resume` | `#6C5CE0` | `#E3E0FA` | `#9C8EFF` | `#272552` | `#5546C4` |
+| GitHub | `--color-github` | `#0F9E8E` | `#CFEDE8` | `#3CCFB4` | `#15393A` | `#0A7065` |
 | LinkedIn | `--color-linkedin` | `#2F6FEB` | `#DCE8FD` | `#7AA7FF` | `#16294D` | `#2459C7` |
 | Certificates | `--color-certificate` | `#F2A900` | `#FDF0CC` | `#FFC53D` | `#3A2E0B` | `#8A5D00` |
-| Gap | `--color-gap` | `#E85D4C` | `#FBE2DE` | `#FF8270` | `#3B2120` | `#B93A2B` |
+| Gap | `--color-gap` | `#E85D4C` | `#FBE2DE` | `#FF8270` | `#3B2120` | `#B03526` |
 
-\* The base colours are for fills, strands, chart marks and icons. Amber, teal and coral are too light for small text on white, so each source has a darker "text" shade for words on light backgrounds. The pastel, dark and text values are my proposals; the contrast of every pair is checked with a tool in build step 1 and adjusted there if any pair misses AA. The five base values will not change.
+\* The base colours are for fills, strands, chart marks and icons. Amber, teal and coral are too light for small text on white, so each source has a darker "text" shade for words on light backgrounds. These are the final values from step 1: every text shade measures at least 4.5:1 on the page, on a card and on its own pastel card, in both themes, and `src/test/tokens.test.js` keeps it that way. The pastel and dark values for violet, teal and coral are the ones the app already used, so nothing changed on screen. Two text shades were darkened from the first proposal to pass on their pastel cards (GitHub and Gap).
+
+**Amber needs help on light backgrounds.** `#F2A900` on the page background is 1.9:1, below the 3:1 needed for a mark to be seen. On a light background an amber mark always gets an outline in the amber text shade, or a label.
 
 Variants per source: `--color-resume`, `--color-resume-soft` (pastel card), `--color-resume-text`. The dark theme redefines all three.
 
@@ -97,17 +99,18 @@ Variants per source: `--color-resume`, `--color-resume-soft` (pastel card), `--c
 | `--color-line` | `#D8DBD3` | `#2A313C` | borders |
 | `--color-navy` | `#0E1A2B` | `#0A121E` | dark band (same in both themes, slightly deeper in dark) |
 | `--color-on-navy` | `#F2F5F9` | `#F2F5F9` | text on the dark band |
-| `--color-action` | `#0F9E8E` | `#3CCFB4` | primary button face |
-| `--color-action-edge` | `#0A6F64` | `#22917E` | primary button bottom edge |
+| `--color-action` | `#0A7065` | `#3CCFB4` | primary button face. Deeper than the GitHub teal, because white on `#0F9E8E` is only 3.3:1. |
+| `--color-action-edge` | `#075048` | `#22917E` | primary button bottom edge |
+| `--color-on-action` | `#FFFFFF` | `#0D1117` | label on the primary button (6.0:1 light, 9.7:1 dark) |
 | `--color-focus` | `#2F6FEB` | `#7AA7FF` | focus ring (blue, so it is visible on teal buttons) |
 
-Existing tokens `helix-teal`, `helix-violet`, `signal-coral` become aliases of `github`, `resume`, `gap` for one release, then are removed, so nothing breaks mid-migration.
+Existing tokens `helix-teal`, `helix-violet`, `signal-coral` are aliases of `github`, `resume`, `gap` until every component uses the new names, then they are removed. A pixel comparison of all 68 views before and after step 1 showed no change beyond run-to-run noise.
 
 ### 2.3 Radii, shadows, spacing, layers
 
 | Group | Tokens |
 |---|---|
-| Radius | `--radius-md: 16px` (inputs, small cards), `--radius-lg: 24px` (cards, panels), `--radius-xl: 32px` (hero blocks, colour frames), `--radius-pill: 999px` (buttons, chips, badges) |
+| Radius | `--radius-control: 16px` (inputs, small cards), `--radius-card: 24px` (cards, panels), `--radius-block: 32px` (hero blocks, colour frames), `--radius-pill: 999px` (buttons, chips, badges). Utilities: `rounded-control`, `rounded-card`, `rounded-block`, `rounded-pill`. Named by use because Tailwind already has `rounded-md/lg/xl` with other sizes, and overriding those would have resized every existing corner. |
 | Shadow | `--shadow-1: 0 1px 2px rgb(16 21 26 / 0.06)` (resting card), `--shadow-2: 0 6px 20px rgb(16 21 26 / 0.08)` (raised, hover), `--shadow-3: 0 18px 48px rgb(16 21 26 / 0.16)` (modal, drawer). Dark theme uses borders instead of shadows, as today. |
 | Spacing | 4-point scale: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128. Section padding: 64 on mobile, 96 on tablet, 128 on desktop. Page gutters: 24, then 40 from 768 px. Content widths: 720 (reading), 1040 (app), 1200 (landing). |
 | Layers | `--z-base: 0`, `--z-raised: 10`, `--z-sticky: 100` (header), `--z-fab: 200` (helper button), `--z-drawer: 300`, `--z-modal: 400`, `--z-toast: 500`, `--z-tooltip: 600` |
@@ -121,8 +124,8 @@ Existing tokens `helix-teal`, `helix-violet`, `signal-coral` become aliases of `
 | `--dur-base` | 240 ms | tabs, accordion, tooltip |
 | `--dur-slow` | 420 ms | modal, drawer, card reveal |
 | `--dur-story` | 800 ms | score count-up, strand draw |
-| `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | things arriving |
-| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | things moving on screen |
+| `--ease-arrive` | `cubic-bezier(0.22, 1, 0.36, 1)` | things arriving |
+| `--ease-move` | `cubic-bezier(0.65, 0, 0.35, 1)` | things moving on screen |
 | `--ease-press` | `cubic-bezier(0.3, 0, 0.5, 1)` | button press |
 
 Rules: one animated idea per viewport; nothing loops except the hero helix; scroll-linked motion only on the landing page; the exam and interview screens have none. All GSAP work goes through `lib/motion.js`, built on `gsap.matchMedia()` with a `(prefers-reduced-motion: no-preference)` condition, so the reduced-motion branch sets final states instead of skipping them. That is the fix for B3, B4 and B5.
@@ -595,7 +598,24 @@ Sources: [React Three Fiber installation](https://r3f.docs.pmnd.rs/getting-start
 
 ---
 
-## 9. Open questions
+## 9. Decisions
+
+Taken on 2026-11-14 ("use your recommendations"). The original questions are kept below for the record.
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Primary action colour | Teal. The button face is the deeper `#0A7065` so its white label passes AA. |
+| 2 | Serif accent | Instrument Serif Italic. |
+| 3 | 3D hero | Not built until the landing page is complete without it; added last, if at all. |
+| 4 | Plans table | Left out. There is no paid plan. |
+| 5 | Audience tabs | Students, Job seekers, Placement cells (my assumption; change it if wrong). |
+| 6 | JD Match and public share page | Not in this round. Each gets its own short plan before any code (build step 12). |
+| 7 | Report as its own page | Yes, `/app/report`. |
+| 8 | Navigation label | "Mock test" becomes "Practice". |
+| 9 | Screenshots | Kept out of git (`docs/design/before/` is in `.gitignore`). I gave no recommendation on this one; 16 MB of images in someone else's repository seemed the wrong default. Say so if you want them committed. |
+| 10 | Step 0 first | Done. |
+
+### The questions as asked
 
 1. **Primary action colour.** I propose teal: it already means "verified", and in your palette it is also GitHub, the source that proves things. The alternative is LinkedIn blue for a calmer, more institutional feel, with teal kept for "verified" only.
 2. **Serif accent.** Instrument Serif Italic is my pick (one small file, open licence). Fraunces Italic is the alternative if you want something warmer.

@@ -16,6 +16,7 @@ venv/
 backend/uploads/*
 !backend/uploads/.gitkeep
 e2e/live/shots/
+docs/design/before/
 e2e/live/*.json
 
 # Databases

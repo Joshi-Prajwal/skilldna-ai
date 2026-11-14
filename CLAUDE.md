@@ -43,7 +43,7 @@ This is someone else's project, worked on locally. The rules below are not optio
 - Tesseract is not installed here: 5 OCR tests skip and
   `test_linkedin_skills_only_pdf_is_not_counted_and_explains_name_requirement`
   fails for that reason alone. Baseline on this machine: 467 passed, 15 skipped,
-  1 failed (483 collected); frontend 142 tests. The other 10 skips are the PostgreSQL-only tests.
+  1 failed (483 collected); frontend 175 tests. The other 10 skips are the PostgreSQL-only tests.
 - No Docker and no PostgreSQL on this machine. `scripts/test_postgres.sh`, the
   compose file, the Dockerfile start command and the `backend-postgres` CI job
   have never been run. Say so whenever a change depends on them.

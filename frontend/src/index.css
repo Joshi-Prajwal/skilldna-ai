@@ -1,9 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
-/* Design tokens. Utilities (bg-paper, text-ink, ...) read these variables, so a theme only
-   has to redefine them. Light is the default; data-theme="dark" swaps the whole palette. */
-@theme {
+/* Design tokens (docs/design/DESIGN_PLAN.md, section 2). Utilities (bg-paper, text-ink,
+   bg-resume-soft, rounded-card, shadow-2, ...) read these variables, so a theme only has to
+   redefine them. Light is the default; data-theme="dark" swaps the palette.
+   "static" makes Tailwind emit every token, including ones no utility uses yet and the ones
+   that older names below point at.
+   tests: src/test/tokens.test.js checks the values and the contrast of every text pair. */
+@theme static {
+  /* Neutrals */
   --color-paper: #F6F7F4;
   --color-paper-dim: #ECEEE8;
   --color-surface: #FFFFFF;
@@ -11,16 +16,84 @@
   --color-ink-soft: #4A5158;
   --color-line: #D8DBD3;
 
-  --color-helix-teal: #0F9E8E;
-  --color-helix-teal-soft: #CFEDE8;
-  --color-helix-violet: #6C5CE0;
-  --color-helix-violet-soft: #E3E0FA;
-  --color-signal-coral: #E85D4C;
-  --color-signal-coral-soft: #FBE2DE;
+  /* Evidence sources. One colour per source, everywhere, and it never means anything else.
+       base   fills, strands, chart marks, icons
+       -soft  the pastel card behind that source
+       -text  words in that colour on a light background (the base is too light for small text)
+     Amber is too light to stand alone on a light background: give an amber mark a
+     certificate-text outline or a label. */
+  --color-resume: #6C5CE0;
+  --color-resume-soft: #E3E0FA;
+  --color-resume-text: #5546C4;
+  --color-github: #0F9E8E;
+  --color-github-soft: #CFEDE8;
+  --color-github-text: #0A7065;
+  --color-linkedin: #2F6FEB;
+  --color-linkedin-soft: #DCE8FD;
+  --color-linkedin-text: #2459C7;
+  --color-certificate: #F2A900;
+  --color-certificate-soft: #FDF0CC;
+  --color-certificate-text: #8A5D00;
+  --color-gap: #E85D4C;
+  --color-gap-soft: #FBE2DE;
+  --color-gap-text: #B03526;
+
+  /* Bands and actions */
+  --color-navy: #0E1A2B;
+  --color-on-navy: #F2F5F9;
+  --color-action: #0A7065;        /* primary button face: a deeper teal, so white text passes AA */
+  --color-action-edge: #075048;   /* its darker bottom edge */
+  --color-on-action: #FFFFFF;
+  --color-focus: #2F6FEB;
+
+  /* Older names, kept so existing components do not change. They follow the source colours
+     (violet = resume = a claim, teal = GitHub = proof, coral = a gap). Removed once every
+     component uses the names above. */
+  --color-helix-teal: var(--color-github);
+  --color-helix-teal-soft: var(--color-github-soft);
+  --color-helix-violet: var(--color-resume);
+  --color-helix-violet-soft: var(--color-resume-soft);
+  --color-signal-coral: var(--color-gap);
+  --color-signal-coral-soft: var(--color-gap-soft);
 
   --font-display: 'Space Grotesk', sans-serif;
   --font-body: 'Inter', sans-serif;
   --font-mono: 'IBM Plex Mono', monospace;
+
+  /* Radii. Named by use, not size, so Tailwind's own rounded-md/lg/xl keep their values. */
+  --radius-control: 16px;   /* inputs, small cards */
+  --radius-card: 24px;      /* cards, panels */
+  --radius-block: 32px;     /* hero blocks, colour frames */
+  --radius-pill: 999px;     /* buttons, chips, badges */
+
+  /* Shadows. The dark theme relies on borders instead (see below). */
+  --shadow-1: 0 1px 2px rgb(16 21 26 / 0.06);
+  --shadow-2: 0 6px 20px rgb(16 21 26 / 0.08);
+  --shadow-3: 0 18px 48px rgb(16 21 26 / 0.16);
+
+  /* Easings. Named by use, so Tailwind's ease-out / ease-in-out keep their values. */
+  --ease-arrive: cubic-bezier(0.22, 1, 0.36, 1);   /* things coming in */
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);     /* things moving on screen */
+  --ease-press: cubic-bezier(0.3, 0, 0.5, 1);      /* button press */
+}
+
+/* Tokens that are not Tailwind utilities: layers and durations. Use them as var(--z-modal),
+   var(--dur-base). */
+:root {
+  --z-base: 0;
+  --z-raised: 10;
+  --z-sticky: 100;
+  --z-fab: 200;
+  --z-drawer: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+
+  --dur-press: 80ms;
+  --dur-fast: 140ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+  --dur-story: 800ms;
 }
 
 :root[data-theme="dark"] {
@@ -31,12 +104,33 @@
   --color-ink: #E6EAF0;
   --color-ink-soft: #97A2B1;
   --color-line: #2A313C;
-  --color-helix-teal: #3CCFB4;
-  --color-helix-teal-soft: #15393A;
-  --color-helix-violet: #9C8EFF;
-  --color-helix-violet-soft: #272552;
-  --color-signal-coral: #FF8270;
-  --color-signal-coral-soft: #3B2120;
+
+  /* On a dark background the lighter source colour is readable as text, so -text equals base. */
+  --color-resume: #9C8EFF;
+  --color-resume-soft: #272552;
+  --color-resume-text: #9C8EFF;
+  --color-github: #3CCFB4;
+  --color-github-soft: #15393A;
+  --color-github-text: #3CCFB4;
+  --color-linkedin: #7AA7FF;
+  --color-linkedin-soft: #16294D;
+  --color-linkedin-text: #7AA7FF;
+  --color-certificate: #FFC53D;
+  --color-certificate-soft: #3A2E0B;
+  --color-certificate-text: #FFC53D;
+  --color-gap: #FF8270;
+  --color-gap-soft: #3B2120;
+  --color-gap-text: #FF8270;
+
+  --color-navy: #0A121E;
+  --color-action: #3CCFB4;
+  --color-action-edge: #22917E;
+  --color-on-action: #0D1117;
+  --color-focus: #7AA7FF;
+
+  --shadow-1: 0 0 0 1px var(--color-line);
+  --shadow-2: 0 0 0 1px var(--color-line);
+  --shadow-3: 0 18px 48px rgb(0 0 0 / 0.5);
 }
 
 body[data-focus-mode] .helpbot {
