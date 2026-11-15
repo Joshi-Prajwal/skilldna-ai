@@ -113,6 +113,7 @@ Every primitive and state is shown at `/#/design` (`pages/DesignGuide.jsx`), in 
 
 ### 3.6 Layout
 
+- On narrow screens the header's navigation is a drawer opened by the menu button, and the bar names the current page. The avatar opens the account menu (Profile, Administration for admins, Log out). The helper button is fixed to the bottom-right corner (`.helpbot` in `index.css`), and every `main` ends with space to scroll clear of it.
 - Signed-in pages share one header. Its width matches its page: `wide` for the dashboard, `page` for the plan, `narrow` for the daily challenge and exam screens.
 - Content uses `px-6 md:px-10` gutters.
 - Below 1280 px the e-mail address is hidden in the header, so navigation always fits.

@@ -139,6 +139,24 @@ body[data-focus-mode] .helpbot {
   display: none;
 }
 
+/* The helper button: always the bottom-right corner, clear of the phone's home indicator,
+   above the page and below drawers, dialogs and toasts. */
+.helpbot {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: var(--z-fab);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+/* It floats over the page, so every page ends with enough empty space to scroll its last
+   line clear of the button. Not during an exam, when the button is hidden. */
+body:not([data-focus-mode]) main {
+  padding-bottom: 6rem;
+}
+
 :root[data-theme="light"] {
   color-scheme: light;
 }

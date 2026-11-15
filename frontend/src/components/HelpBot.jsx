@@ -64,11 +64,11 @@ export default function HelpBot() {
   }
 
   return (
-    <div className="helpbot fixed bottom-5 left-5 z-50 flex flex-col items-start gap-3 md:left-auto md:right-5">
+    <div className="helpbot">
       {open && (
         <section
           aria-label="SkillDNA helper"
-          className="flex h-[460px] w-[min(340px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+          className="flex h-[min(460px,calc(100dvh-7.5rem))] w-[min(340px,calc(100vw-2rem))] flex-col overflow-hidden rounded-card border border-line bg-surface shadow-3"
         >
           <header className="flex items-center justify-between border-b border-line bg-paper-dim/60 px-4 py-3">
             <div className="flex items-center gap-2">
@@ -103,7 +103,7 @@ export default function HelpBot() {
           <div className="flex flex-wrap gap-2 px-4 pb-2">
             {ACTIONS.map((item) => (
               <button key={item.action} type="button" onClick={() => runAction(item)} disabled={busy}
-                className="rounded-full bg-helix-teal/10 px-3 py-1 text-xs font-medium text-helix-teal hover:bg-helix-teal/20 disabled:opacity-40">
+                className="rounded-full bg-helix-teal/10 px-3 py-1 text-xs font-medium text-github-text hover:bg-helix-teal/20 disabled:opacity-40">
                 {item.label}
               </button>
             ))}
@@ -113,7 +113,7 @@ export default function HelpBot() {
             <div className="flex flex-wrap gap-2 px-4 pb-2">
               {suggestions.map((s) => (
                 <button key={s} type="button" onClick={() => send(s)}
-                  className="rounded-full border border-line px-3 py-1 text-xs hover:border-helix-teal hover:text-helix-teal">
+                  className="rounded-full border border-line px-3 py-1 text-xs hover:border-helix-teal hover:text-github-text">
                   {s}
                 </button>
               ))}
@@ -141,7 +141,7 @@ export default function HelpBot() {
         aria-label={open ? "Close the SkillDNA helper" : "Open the SkillDNA helper"}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-helix-teal text-paper shadow-xl transition-transform duration-200 hover:scale-105 focus-visible:outline-helix-teal"
+        className="flex h-12 w-12 items-center justify-center rounded-full bg-action text-on-action shadow-2 transition-transform duration-200 hover:scale-105 md:h-14 md:w-14"
       >
         {open ? "×" : (
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">

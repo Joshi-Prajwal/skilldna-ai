@@ -155,14 +155,18 @@ describe("app header", () => {
     expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current", "page");
   });
 
-  it("keeps the header to navigation; the avatar opens the profile, where log out lives", () => {
+  // Changed with the account menu (design step 4): the avatar used to be a link to the profile,
+  // with log out only on the profile page. It is now a button that opens a menu holding both.
+  it("keeps log out out of the bar itself; the avatar opens a menu with the profile and log out", () => {
     renderAt("/app", { user: auth.user, logout: vi.fn() });
-    expect(screen.queryByRole("button", { name: "Log out" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Your profile" }).getAttribute("href")).toMatch(/\/app\/profile$/);
+    expect(screen.queryByRole("menuitem", { name: "Log out" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Your account" }));
+    expect(screen.getByRole("menuitem", { name: "Profile" }).getAttribute("href")).toMatch(/\/app\/profile$/);
+    expect(screen.getByRole("menuitem", { name: "Log out" })).toBeInTheDocument();
   });
 
-  it("shows no profile link when there is no signed-in user (the exam screens)", () => {
+  it("shows no account menu when there is no signed-in user (the exam screens)", () => {
     renderAt("/app/mock", null);
-    expect(screen.queryByRole("link", { name: "Your profile" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Your account" })).not.toBeInTheDocument();
   });
 });
