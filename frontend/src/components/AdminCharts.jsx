@@ -35,7 +35,7 @@ export default function AdminCharts({ stats }) {
         ) : (
           <div className="h-60" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={signups} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
+              <LineChart accessibilityLayer={false} data={signups} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
                 <CartesianGrid stroke={LINE} strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="label" tick={TICK} stroke={LINE} interval={4} />
                 <YAxis allowDecimals={false} tick={TICK} stroke={LINE} />
@@ -57,7 +57,7 @@ export default function AdminCharts({ stats }) {
         ) : (
           <div className="h-60" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={buckets} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
+              <BarChart accessibilityLayer={false} data={buckets} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
                 <CartesianGrid stroke={LINE} strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="range" tick={TICK} stroke={LINE} />
                 <YAxis allowDecimals={false} tick={TICK} stroke={LINE} />
@@ -78,7 +78,7 @@ export default function AdminCharts({ stats }) {
         ) : (
           <div style={{ height: Math.max(240, skills.length * 26) }} aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={skills} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>
+              <BarChart accessibilityLayer={false} data={skills} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>
                 <CartesianGrid stroke={LINE} strokeDasharray="3 3" horizontal={false} />
                 <XAxis type="number" allowDecimals={false} tick={TICK} stroke={LINE} />
                 <YAxis type="category" dataKey="skill" width={110} tick={TICK} stroke={LINE} />

@@ -29,7 +29,8 @@ describe("primitives", () => {
 
   it("badge shows its text in the chosen tone", () => {
     render(<Badge tone="coral">2 violations</Badge>);
-    expect(screen.getByText("2 violations").className).toContain("text-signal-coral");
+    // was text-signal-coral: 3.4:1 at 11px. The badge now uses the coral text shade, which passes AA.
+    expect(screen.getByText("2 violations").className).toContain("text-gap-text");
   });
 
   it("empty state explains what to do next", () => {

@@ -169,14 +169,11 @@ body {
   color: var(--color-paper);
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-helix-teal);
-  outline-offset: 2px;
-}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
@@ -217,8 +214,88 @@ body {
   50% { transform: translateY(-10px); }
 }
 
+/* ── Component styles (docs/design/DESIGN_PLAN.md, section 4) ───────────────────────── */
+
+/* The primary button's bottom edge. A shadow, so pressing never moves the layout. */
+.btn-edge {
+  box-shadow: 0 4px 0 var(--color-action-edge);
+  margin-bottom: 4px;
+  transition: transform var(--dur-press) var(--ease-press), box-shadow var(--dur-press) var(--ease-press), filter var(--dur-fast);
+}
+.btn-edge.btn-sm { box-shadow: 0 3px 0 var(--color-action-edge); margin-bottom: 3px; }
+.btn-edge:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--color-action-edge);
+}
+.btn-edge:disabled { box-shadow: none; }
+.btn-edge[aria-disabled="true"] { cursor: progress; }
+
+/* Arrivals. With reduced motion the global rule below makes them instant, and `both` leaves
+   every element in its final state. */
+@keyframes reveal { from { opacity: 0; transform: translateY(12px); } }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes slideUp { from { transform: translateY(100%); } }
+@keyframes slideInRight { from { transform: translateX(100%); } }
+@keyframes slideInLeft { from { transform: translateX(-100%); } }
+@keyframes growX { from { transform: scaleX(0); } }
+@keyframes ringDraw { from { stroke-dasharray: 0 9999; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.reveal { animation: reveal var(--dur-slow) var(--ease-arrive) both; animation-delay: var(--reveal-delay, 0ms); }
+.fade-in { animation: fadeIn var(--dur-base) var(--ease-arrive) both; animation-delay: var(--reveal-delay, 0ms); }
+.slide-up { animation: slideUp var(--dur-slow) var(--ease-arrive) both; }
+.slide-in-left { animation: slideInLeft var(--dur-slow) var(--ease-arrive) both; }
+@media (min-width: 768px) {
+  .md\:slide-in-right { animation: slideInRight var(--dur-slow) var(--ease-arrive) both; }
+}
+.grow-x { transform-origin: left center; animation: growX 1.2s var(--ease-arrive) both; animation-delay: var(--reveal-delay, 0ms); }
+.ring-draw { animation: ringDraw var(--dur-story) var(--ease-arrive) both; }
+.spin { animation: spin 0.9s linear infinite; transform-origin: center; }
+
+/* DataTable: a table on wide screens, one card per row on narrow ones. */
+.data-table tbody tr { border-bottom: 1px solid var(--color-line); }
+.data-table tbody tr:last-child { border-bottom: 0; }
+@media (max-width: 767px) {
+  .data-table, .data-table tbody { display: block; }
+  .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .data-table tbody tr {
+    display: block;
+    margin-bottom: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+  }
+  .data-table tbody tr:last-child { border-bottom: 1px solid var(--color-line); margin-bottom: 0; }
+  .data-table td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 0;
+    text-align: right;
+  }
+  .data-table td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    text-align: left;
+  }
+  .data-table td[data-primary] { display: block; text-align: left; padding-bottom: 8px; }
+  .data-table td[data-primary]::before { display: none; }
+}
+
 /* Professional base */
 html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 ::selection { background: color-mix(in srgb, var(--color-helix-teal) 28%, transparent); }
-:focus-visible { outline: 2px solid var(--color-helix-teal); outline-offset: 2px; border-radius: 6px; }
+/* One focus ring everywhere: blue, so it shows on teal buttons, pastel cards and the navy band. */
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 6px; }
+.rounded-pill:focus-visible { border-radius: var(--radius-pill); }
+.rounded-card:focus-visible { border-radius: var(--radius-card); }
+.rounded-control:focus-visible { border-radius: var(--radius-control); }
+.rounded-full:focus-visible { border-radius: 9999px; }
 button, a { -webkit-tap-highlight-color: transparent; }

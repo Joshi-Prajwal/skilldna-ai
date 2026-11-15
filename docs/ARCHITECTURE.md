@@ -93,6 +93,15 @@ Rules:
 | `ToastProvider`, `useToast` | Short messages: `success` announced politely, `error` assertively | tone |
 | `ErrorBoundary` | Recoverable message per page, reset on navigation | — |
 | `AppHeader` | The one header for signed-in pages, with the current page marked | width `wide`, `page`, `narrow` |
+| `SourceCard`, `SourceChip` | One evidence source, in its own colour: the card with the round "+" button, and the chip beside a skill | states `empty`, `loading`, `counted`, `not_counted`, `replaced`, `error` |
+| `Tabs`, `Accordion`, `Stepper` | Navigation inside a page, with the standard keyboard patterns | tabs `underline`, `pill` |
+| `Modal`, `Drawer` (`Dialog.jsx`) | Dialogs with a focus trap, Escape to close, and focus returned to the opener | drawer `right` (bottom sheet on a phone), `left` |
+| `DataTable` | Lists of records; rows become cards on narrow screens | loading, empty, error, sortable columns |
+| `TextField`, `PasswordField`, `SelectField`, `TextArea`, `Checkbox` (`Field.jsx`) | Form fields with a visible label, hint and written error | loading, disabled, error |
+| `ProgressRing`, `ScoreGauge` | Progress, and the score split into one segment per source | loading, empty |
+| `Tooltip`, `Spinner` | Extra help on hover and focus; a loading mark | — |
+
+Every primitive and state is shown at `/#/design` (`pages/DesignGuide.jsx`), in both themes. It is not linked from the app. Add a new primitive there too: that page is what the screenshot and accessibility checks run against. Source colours and icons come from `lib/sources.js`; chart colours from `lib/chartTheme.js`. The primary `Button` has a darker bottom edge that presses down (`.btn-edge` in `index.css`). Entrance animation is CSS (`.reveal`, `.fade-in`, `.grow-x`, `.ring-draw`); Framer Motion is no longer a dependency.
 
 ### 3.5 Motion
 

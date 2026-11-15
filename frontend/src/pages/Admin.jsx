@@ -88,7 +88,7 @@ function ListBody({ list, empty, onPage, children }) {
 
 function Table({ label, columns, children }) {
   return (
-    <table aria-label={label} className="w-full min-w-[640px] border-collapse text-left text-sm">
+    <table aria-label={label} className="w-full min-w-[720px] border-collapse text-left text-sm">
       <thead>
         <tr className="border-b border-line font-mono text-[11px] uppercase tracking-widest text-ink-soft">
           {columns.map((column) => <th key={column} scope="col" className="px-3 py-2 font-normal">{column}</th>)}
@@ -201,7 +201,7 @@ function UsersTab({ currentUserId, onChanged }) {
                         </div>
                       </div>
                     ) : (
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex min-w-60 flex-wrap gap-2">
                         <Button variant="ghost" size="sm" disabled={disabled} aria-label={`${user.is_active ? "Disable" : "Enable"} ${user.name}`}
                                 onClick={() => act(user, () => api.adminUpdateUser(user.id, { is_active: !user.is_active }),
                                                    `${user.name} was ${user.is_active ? "disabled" : "enabled"}.`)}>

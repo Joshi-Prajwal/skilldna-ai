@@ -1,6 +1,5 @@
 import { useState, useRef, useLayoutEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
 import { gsap } from "../lib/gsapSetup";
 import Helix from "../components/Helix";
 import AmbientBackground from "../components/AmbientBackground";
@@ -110,16 +109,8 @@ export default function Login() {
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <AnimatePresence mode="popLayout">
               {mode === "register" && (
-                <motion.div
-                  key="name-field"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.25, ease: "easeOut" }}
-                  className="overflow-hidden"
-                >
+                <div key="name-field" className="reveal">
                   <label className="font-mono text-xs uppercase tracking-widest text-ink-soft">
                     Name
                   </label>
@@ -137,9 +128,8 @@ export default function Login() {
                   {name.length > 0 && !nameCheck.ok && (
                     <p className="text-[11px] font-mono text-signal-coral mt-1">{nameCheck.message}</p>
                   )}
-                </motion.div>
+                </div>
               )}
-            </AnimatePresence>
 
             <div>
               <label className="font-mono text-xs uppercase tracking-widest text-ink-soft">Email</label>

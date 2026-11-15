@@ -16,6 +16,8 @@ const Plan = lazy(() => import("./pages/Plan"));
 const Daily = lazy(() => import("./pages/Daily"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Admin = lazy(() => import("./pages/Admin"));
+// The living style guide. Not linked from anywhere: open /#/design.
+const DesignGuide = lazy(() => import("./pages/DesignGuide"));
 
 function ProtectedRoute({ children }) {
   const { user, checking } = useAuth();
@@ -53,6 +55,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/design" element={<DesignGuide />} />
             <Route
               path="/app"
               element={

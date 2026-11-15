@@ -1,5 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { motion, AnimatePresence, animate } from "framer-motion";
+import { useLayoutEffect, useRef } from "react";
 import { gsap, prefersReducedMotion } from "../lib/motion";
 import {
   BarChart,
@@ -98,28 +97,20 @@ function ArcRing({ value, max = SOURCE_MAX, color, size = 72 }) {
   const r = (size - 10) / 2;
   const circ = 2 * Math.PI * r;
   const pct = Math.min(value / max, 1);
-  const [dash, setDash] = useState(0);
-  useEffect(() => {
-    const ctrl = animate(0, pct * circ, {
-      duration: 1.2,
-      ease: [0.16, 1, 0.3, 1],
-      onUpdate: (v) => setDash(v),
-    });
-    return () => ctrl.stop();
-  }, [pct, circ]);
+  const dash = pct * circ; // drawn in by the ring-draw class; the final length is always in the markup
 
   return (
     <svg width={size} height={size} className="rotate-[-90deg]">
       <circle
         cx={size / 2} cy={size / 2} r={r}
-        fill="none" stroke="#E8EAE3" strokeWidth={6}
+        fill="none" stroke="var(--color-line)" strokeWidth={6}
       />
       <circle
         cx={size / 2} cy={size / 2} r={r}
         fill="none" stroke={color} strokeWidth={6}
         strokeLinecap="round"
         strokeDasharray={`${dash} ${circ}`}
-        style={{ transition: "stroke-dasharray 0.05s" }}
+        className="ring-draw"
       />
     </svg>
   );
@@ -134,11 +125,9 @@ function SourceCard({ sourceKey, earned, index }) {
     earned === 0 ? "Not added" : pct >= 80 ? "Strong" : pct >= 50 ? "Moderate" : "Partial";
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.07, duration: 0.45, ease: "easeOut" }}
-      className={`rounded-2xl border ${meta.border} ${meta.bg} p-4 flex flex-col gap-3`}
+    <div
+      style={{ "--reveal-delay": `${index * 70}ms` }}
+      className={`reveal rounded-2xl border ${meta.border} ${meta.bg} p-4 flex flex-col gap-3`}
     >
       {/* header */}
       <div className="flex flex-col items-start gap-1.5">
@@ -168,12 +157,9 @@ function SourceCard({ sourceKey, earned, index }) {
           </div>
           {/* progress bar */}
           <div className="h-1.5 rounded-full bg-line overflow-hidden">
-            <motion.div
-              className="h-full rounded-full"
-              style={{ backgroundColor: meta.color }}
-              initial={{ width: 0 }}
-              animate={{ width: `${pct}%` }}
-              transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: index * 0.07 }}
+            <div
+              className="grow-x h-full rounded-full"
+              style={{ backgroundColor: meta.color, width: `${pct}%`, "--reveal-delay": `${index * 70}ms` }}
             />
           </div>
           <p className="font-mono text-[10px] text-ink-soft mt-1.5">
@@ -183,7 +169,7 @@ function SourceCard({ sourceKey, earned, index }) {
           </p>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -251,12 +237,7 @@ export default function ReportPanel({ report, loading }) {
   return (
     <div className="space-y-8">
       {/* ── overall score ── */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.97 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
-        className="rounded-2xl border border-line p-6 flex items-center gap-8 flex-wrap"
-      >
+      <div className="reveal rounded-2xl border border-line p-6 flex items-center gap-8 flex-wrap">
         <div>
           <p className="font-mono text-xs uppercase tracking-widest text-ink-soft mb-1">
             Overall SkillDNA score
@@ -286,7 +267,7 @@ export default function ReportPanel({ report, loading }) {
             <p className="text-ink-soft text-xs">gaps</p>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* ── source score breakdown ── */}
       <div>
@@ -302,11 +283,9 @@ export default function ReportPanel({ report, loading }) {
         </div>
 
         {/* sum row */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
-          className="rounded-xl border border-line bg-paper px-5 py-3 flex items-center justify-between flex-wrap gap-2"
+        <div
+          style={{ "--reveal-delay": "400ms" }}
+          className="fade-in rounded-xl border border-line bg-paper px-5 py-3 flex items-center justify-between flex-wrap gap-2"
         >
           <div className="flex items-center gap-2 flex-wrap">
             {SOURCE_ORDER.map((k, i) => {
@@ -325,7 +304,7 @@ export default function ReportPanel({ report, loading }) {
             <CountUp value={report.overall_score} />
             <span className="text-ink-soft text-sm font-normal"> / 100</span>
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* ── skill chart + helix ── */}
@@ -399,19 +378,15 @@ export default function ReportPanel({ report, loading }) {
       <div className="rounded-2xl bg-ink text-paper p-6">
         <p className="font-display font-medium mb-4">Your roadmap</p>
         <ul className="space-y-3">
-          <AnimatePresence>
             {report.recommendations.map((r, i) => (
-              <motion.li
+              <li
                 key={r}
-                initial={{ opacity: 0, x: -8 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.08 }}
-                className="text-sm text-paper/80 leading-relaxed pl-4 border-l-2 border-helix-teal"
+                style={{ "--reveal-delay": `${i * 80}ms` }}
+                className="fade-in text-sm text-paper/80 leading-relaxed pl-4 border-l-2 border-helix-teal"
               >
                 {r}
-              </motion.li>
+              </li>
             ))}
-          </AnimatePresence>
         </ul>
       </div>
     </div>
