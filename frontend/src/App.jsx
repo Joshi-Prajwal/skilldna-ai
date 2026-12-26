@@ -16,6 +16,7 @@ const Plan = lazy(() => import("./pages/Plan"));
 const Daily = lazy(() => import("./pages/Daily"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Report = lazy(() => import("./pages/Report"));
+const Onboarding = lazy(() => import("./pages/Onboarding"));
 const Admin = lazy(() => import("./pages/Admin"));
 // The living style guide. Not linked from anywhere: open /#/design.
 const DesignGuide = lazy(() => import("./pages/DesignGuide"));
@@ -86,6 +87,14 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <Profile />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/app/onboarding"
+              element={
+                <ProtectedRoute>
+                  <Onboarding />
                 </ProtectedRoute>
               }
             />

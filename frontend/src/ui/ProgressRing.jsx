@@ -21,13 +21,14 @@ export default function ProgressRing({ value, size = 40, stroke = 4, color = "va
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className={indeterminate ? "spin" : ""}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-line)" strokeWidth={stroke} />
-        <circle
+        {/* at zero a round cap would still draw a dot */}
+        {share > 0 && <circle
           cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
           stroke={error ? "var(--color-gap)" : color}
           strokeDasharray={`${share * circumference} ${circumference}`}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
           className={indeterminate ? "" : "ring-draw"}
-        />
+        />}
       </svg>
     </span>
   );

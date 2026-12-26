@@ -13,6 +13,8 @@ await r.step("create an account with a known email", async () => {
   const pw = await page.$$('input[type="password"]');
   await pw[0].type(password); await pw[1].type(password);
   await clickButton(page, "Create my profile");
+  await page.waitForFunction(() => location.hash === "#/app/onboarding", { timeout: 20000 });
+  await clickButton(page, "Skip for now");
   await page.waitForFunction(() => location.hash === "#/app", { timeout: 20000 });
   await waitText(page, "Welcome back");
 }, page);

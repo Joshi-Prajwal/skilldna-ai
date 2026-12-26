@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import AppHeader from "../layout/AppHeader";
 import { useAuth } from "../context/useAuth";
@@ -93,7 +94,10 @@ export default function Dashboard() {
                      error={roles.error} onRetry={roles.reload} />
 
         <section id="add-evidence" aria-label="Add evidence" className="scroll-mt-24 space-y-3">
-          <h2 className="font-display text-lg font-medium">Add evidence</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-lg font-medium">Add evidence</h2>
+            <Link to="/app/onboarding" className="text-sm text-github-text underline underline-offset-4">Guided set-up</Link>
+          </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <UploadCard
               source="resume"

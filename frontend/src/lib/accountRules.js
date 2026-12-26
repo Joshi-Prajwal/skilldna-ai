@@ -55,3 +55,14 @@ export function checkFullName(input) {
   if (parts.length < 2) return { ok: false, message: "Enter your first and last name." };
   return { ok: true, value: name };
 }
+
+/** How far along the rules a password is. "Strong" means every rule passes, as the server requires. */
+export function passwordStrength(checks) {
+  const passed = checks.filter((c) => c.ok).length;
+  if (passed === checks.length) return { level: 4, label: "Strong" };
+  // Too short is weak however many of the "does not contain" rules it happens to pass.
+  if (!checks[0].ok) return { level: 1, label: "Weak" };
+  if (passed >= checks.length - 2) return { level: 3, label: "Almost there" };
+  if (passed >= checks.length - 4) return { level: 2, label: "Fair" };
+  return { level: 1, label: "Weak" };
+}

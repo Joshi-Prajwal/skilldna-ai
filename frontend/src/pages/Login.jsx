@@ -1,10 +1,22 @@
-import { useState, useRef, useLayoutEffect } from "react";
+import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { gsap } from "../lib/gsapSetup";
 import Helix from "../components/Helix";
 import AmbientBackground from "../components/AmbientBackground";
+import StrengthMeter from "../components/StrengthMeter";
+import Button from "../ui/Button";
+import Icon from "../ui/Icon";
+import { PasswordField, TextField } from "../ui/Field";
+import { api } from "../lib/api";
 import { checkFullName, checkGmail, passwordChecks } from "../lib/accountRules";
+import { friendlyAuthError } from "../lib/authErrors";
+import { destinationAfterSignIn } from "../lib/onboarding";
 import { useAuth } from "../context/useAuth";
+
+const PROMISES = [
+  { icon: "shield", text: "Only documents that carry your name are counted." },
+  { icon: "check", text: "A skill is a claim until a second source agrees with it." },
+  { icon: "document", text: "The admin screens show file names and results, never the text inside your documents." },
+];
 
 export default function Login() {
   const [mode, setMode] = useState("login"); // "login" | "register"
@@ -12,231 +24,150 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [touched, setTouched] = useState({});
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const { login, register } = useAuth();
   const navigate = useNavigate();
-  const root = useRef(null);
+  const registering = mode === "register";
 
-  useLayoutEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from("[data-login-panel]", {
-        opacity: 0,
-        y: 24,
-        duration: 0.7,
-        ease: "power3.out",
-      });
-      gsap.from("[data-login-helix]", {
-        opacity: 0,
-        scale: 0.88,
-        duration: 0.9,
-        ease: "back.out(1.5)",
-        delay: 0.15,
-      });
-      gsap.to("[data-login-helix]", {
-        y: -12,
-        duration: 3.4,
-        ease: "sine.inOut",
-        repeat: -1,
-        yoyo: true,
-      });
-    }, root);
-    return () => ctx.revert();
-  }, []);
-
-  // Each check gives a message when it fails. Registration needs all of them to pass.
+  // The rules are the ones in lib/accountRules.js, which mirror the server's.
   const gmailCheck = checkGmail(email);
   const nameCheck = checkFullName(name);
   const checks = passwordChecks(password, email);
   const passwordOk = checks.every((c) => c.ok);
   const confirmOk = confirm === password && confirm.length > 0;
-  const registerValid = gmailCheck.ok && nameCheck.ok && passwordOk && confirmOk;
-  const loginValid = gmailCheck.ok && password.length > 0;
-  const formValid = mode === "login" ? loginValid : registerValid;
+  const formValid = registering
+    ? gmailCheck.ok && nameCheck.ok && passwordOk && confirmOk
+    : gmailCheck.ok && password.length > 0;
+
+  // A field complains once you leave it, or as soon as what you typed looks finished.
+  const touch = (field) => () => setTouched((t) => ({ ...t, [field]: true }));
+  const nameError = name && !nameCheck.ok && (touched.name || name.trim().includes(" ")) ? nameCheck.message : null;
+  const emailError = email && !gmailCheck.ok && (touched.email || /@[^@]+\.[a-z]{2,}$/i.test(email.trim())) ? gmailCheck.message : null;
+  const confirmError = confirm && !confirmOk && (touched.confirm || confirm.length >= password.length)
+    ? "The two passwords do not match." : null;
+
+  const switchMode = () => {
+    setError(null);
+    setTouched({});
+    setMode(registering ? "login" : "register");
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
-    if (mode === "register") {
-      if (!nameCheck.ok) return setError(nameCheck.message);
-      if (!gmailCheck.ok) return setError(gmailCheck.message);
-      if (!passwordOk) return setError("Password needs " + checks.filter((c) => !c.ok).map((c) => c.label.toLowerCase()).join(", ") + ".");
-      if (!confirmOk) return setError("The two passwords do not match.");
-    } else if (!gmailCheck.ok) {
-      return setError(gmailCheck.message);
-    }
+    if (!formValid) return setTouched({ name: true, email: true, confirm: true });
     setSubmitting(true);
     try {
-      if (mode === "login") {
-        await login(gmailCheck.value, password);
-      } else {
+      if (registering) {
         await register(nameCheck.value, gmailCheck.value, password);
-      }
-      navigate("/app");
-    } catch (err) {
-      if (err.message?.toLowerCase().includes("failed to fetch")) {
-        setError("Can't reach the backend. Make sure it's running: uvicorn app.main:app --reload");
+        navigate("/app/onboarding");
       } else {
-        setError(err.message || "Something went wrong.");
+        const user = await login(gmailCheck.value, password);
+        navigate(await destinationAfterSignIn(user?.id, () => api.profileGet()));
       }
+    } catch (err) {
+      setError(friendlyAuthError(err, mode));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div ref={root} className="min-h-screen bg-paper text-ink font-body grid lg:grid-cols-2">
+    <div className="grid min-h-screen bg-paper font-body text-ink lg:grid-cols-2">
       <div className="relative overflow-hidden">
         <AmbientBackground className="z-0 opacity-60" />
-      <div className="relative z-10 flex flex-col justify-between h-full px-6 md:px-14 py-8 md:py-10">
-        <Link to="/" className="font-display font-semibold text-lg tracking-tight flex items-center gap-2 w-fit">
-          <span className="w-2.5 h-2.5 rounded-full bg-helix-teal inline-block" />
-          SkillDNA<span className="text-helix-teal">.AI</span>
-        </Link>
+        <div className="relative z-10 flex h-full flex-col justify-between gap-10 px-6 py-8 md:px-14 md:py-10">
+          <header>
+          <Link to="/" className="flex w-fit items-center gap-2 font-display text-lg font-semibold tracking-tight">
+            <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-github" />
+            <span>SkillDNA<span className="text-github-text">.AI</span></span>
+          </Link>
+          </header>
 
-        <div data-login-panel className="max-w-sm mx-auto w-full">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-helix-teal mb-3">
-            {mode === "login" ? "Welcome back" : "Get started"}
-          </p>
-          <h1 className="font-display text-3xl font-medium tracking-tight mb-2">
-            {mode === "login" ? "Sign in to your sequence" : "Create your SkillDNA profile"}
-          </h1>
-          <p className="text-ink-soft text-sm mb-8">
-            {mode === "login"
-              ? "Pick up right where your evidence left off."
-              : "One profile, cross-checked across everything you upload."}
-          </p>
+          <main key={mode} className="reveal mx-auto w-full max-w-sm">
+            <p className="mb-3 font-mono text-xs uppercase tracking-[0.2em] text-github-text">
+              {registering ? "Get started" : "Welcome back"}
+            </p>
+            <h1 className="mb-2 font-display text-3xl font-medium tracking-tight">
+              {registering ? "Create your SkillDNA profile" : "Sign in to your sequence"}
+            </h1>
+            <p className="mb-8 text-sm text-ink-soft">
+              {registering ? "One profile, cross-checked across everything you upload." : "Pick up right where your evidence left off."}
+            </p>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-              {mode === "register" && (
-                <div key="name-field" className="reveal">
-                  <label className="font-mono text-xs uppercase tracking-widest text-ink-soft">
-                    Name
-                  </label>
-                  <input
-                    required={mode === "register"}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full mt-1 rounded-xl border border-line px-4 py-3 focus:outline-none focus:border-helix-teal bg-surface"
-                    placeholder="Your full name"
-                    autoComplete="name"
-                  />
-                  <p className="text-[11px] font-mono text-ink-soft mt-1">
-                    Use the name on your resume and certificates. Documents are checked against it.
-                  </p>
-                  {name.length > 0 && !nameCheck.ok && (
-                    <p className="text-[11px] font-mono text-signal-coral mt-1">{nameCheck.message}</p>
-                  )}
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              {registering && (
+                <TextField label="Name" value={name} autoComplete="name" placeholder="Your full name"
+                           onChange={(e) => setName(e.target.value)} onBlur={touch("name")} error={nameError}
+                           hint="Use the name on your resume and certificates. Documents are checked against it." />
+              )}
+              <TextField label="Email" type="email" value={email} autoComplete="email" placeholder="yourname@gmail.com"
+                         onChange={(e) => setEmail(e.target.value)} onBlur={touch("email")} error={emailError} />
+              <PasswordField label="Password" value={password}
+                             autoComplete={registering ? "new-password" : "current-password"}
+                             placeholder={registering ? "Choose a strong password" : "Your password"}
+                             onChange={(e) => setPassword(e.target.value)} />
+              {registering && password.length > 0 && (
+                <div className="space-y-2">
+                  <StrengthMeter checks={checks} />
+                  <ul className="grid gap-x-3 gap-y-1 font-mono text-[11px] sm:grid-cols-2" aria-label="Password rules">
+                    {checks.map((c) => (
+                      <li key={c.label} className={`flex items-start gap-1.5 ${c.ok ? "text-github-text" : "text-ink-soft"}`}>
+                        <Icon name={c.ok ? "check" : "minus"} className="mt-px h-3 w-3 shrink-0" />
+                        <span>{c.label}<span className="sr-only">{c.ok ? ": done" : ": still needed"}</span></span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
-
-            <div>
-              <label className="font-mono text-xs uppercase tracking-widest text-ink-soft">Email</label>
-              <input
-                required
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                aria-invalid={email.length > 0 && !gmailCheck.ok}
-                className="w-full mt-1 rounded-xl border border-line px-4 py-3 focus:outline-none focus:border-helix-teal bg-surface"
-                placeholder="yourname@gmail.com"
-              />
-              {email.length > 0 && !gmailCheck.ok && (
-                <p className="text-[11px] font-mono text-signal-coral mt-1">{gmailCheck.message}</p>
+              {registering && (
+                <PasswordField label="Confirm password" value={confirm} autoComplete="new-password" placeholder="Type it again"
+                               onChange={(e) => setConfirm(e.target.value)} onBlur={touch("confirm")} error={confirmError} />
               )}
-            </div>
 
-            <div>
-              <label className="font-mono text-xs uppercase tracking-widest text-ink-soft">Password</label>
-              <input
-                required
-                type="password"
-                autoComplete={mode === "register" ? "new-password" : "current-password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full mt-1 rounded-xl border border-line px-4 py-3 focus:outline-none focus:border-helix-teal bg-surface"
-                placeholder={mode === "register" ? "Choose a strong password" : "••••••••"}
-              />
-              {mode === "register" && password.length > 0 && (
-                <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] font-mono" aria-label="Password rules">
-                  {checks.map((c) => (
-                    <li key={c.label} className={c.ok ? "text-helix-teal" : "text-ink-soft"}>
-                      {c.ok ? "✓" : "○"} {c.label}
-                    </li>
-                  ))}
-                </ul>
+              {error && (
+                <p role="alert" className="flex items-start gap-2 rounded-control border border-gap/50 bg-gap-soft px-4 py-3 text-sm text-gap-text">
+                  <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </p>
               )}
-            </div>
 
-            {mode === "register" && (
-              <div>
-                <label className="font-mono text-xs uppercase tracking-widest text-ink-soft">Confirm password</label>
-                <input
-                  required
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  aria-invalid={confirm.length > 0 && !confirmOk}
-                  className="w-full mt-1 rounded-xl border border-line px-4 py-3 focus:outline-none focus:border-helix-teal bg-surface"
-                  placeholder="Type it again"
-                />
-                {confirm.length > 0 && !confirmOk && (
-                  <p className="text-[11px] font-mono text-signal-coral mt-1">The two passwords do not match.</p>
-                )}
-              </div>
-            )}
+              <Button type="submit" variant="primary" size="lg" className="w-full" loading={submitting} disabled={!formValid}>
+                {submitting ? (registering ? "Creating profile…" : "Signing in…") : registering ? "Create my profile" : "Sign in"}
+              </Button>
+            </form>
 
-            <button
-              type="submit"
-              disabled={submitting || !formValid}
-              className="w-full font-display font-medium py-3.5 rounded-full bg-helix-teal text-paper hover:bg-ink transition-colors duration-300 disabled:opacity-50"
-            >
-              {submitting
-                ? mode === "login"
-                  ? "Signing in…"
-                  : "Creating profile…"
-                : mode === "login"
-                ? "Sign in"
-                : "Create my profile"}
-            </button>
+            <p className="mt-6 text-center text-sm text-ink-soft">
+              {registering ? "Already have a profile?" : "New here?"}{" "}
+              <button type="button" onClick={switchMode} className="rounded font-medium text-github-text underline underline-offset-4">
+                {registering ? "Sign in instead" : "Create an account"}
+              </button>
+            </p>
+          </main>
 
-            {error && <p className="text-signal-coral text-xs font-mono pt-1">{error}</p>}
-          </form>
-
-          <p className="text-ink-soft text-sm mt-6 text-center">
-            {mode === "login" ? "New here?" : "Already have a profile?"}{" "}
-            <button
-              type="button"
-              onClick={() => {
-                setError(null);
-                setMode(mode === "login" ? "register" : "login");
-              }}
-              className="text-helix-teal font-medium hover:underline underline-offset-4"
-            >
-              {mode === "login" ? "Create an account" : "Sign in instead"}
-            </button>
-          </p>
-        </div>
-
-        <p className="font-mono text-[11px] text-ink-soft">
-          SkillDNA AI — Basaveshwar Engineering College Bagalkote, DISE, 22UIS717P
-        </p>
-      </div>
-      </div>
-
-      <div className="hidden lg:flex bg-ink text-paper items-center justify-center relative overflow-hidden">
-        <div className="grain absolute inset-0 opacity-40" />
-        <div data-login-helix className="relative z-10 text-center">
-          <Helix variant="hero" height={420} width={280} spin speed={0.5} />
-          <p className="font-mono text-xs text-paper/60 mt-4 max-w-xs mx-auto leading-relaxed">
-            Every skill starts as a claim. It becomes a strength once evidence
-            from a second source confirms it.
-          </p>
+          <footer className="font-mono text-[11px] text-ink-soft">
+            SkillDNA AI — Basaveshwar Engineering College Bagalkote, DISE, 22UIS717P
+          </footer>
         </div>
       </div>
+
+      <aside aria-label="About SkillDNA"
+             className="relative flex flex-col items-center justify-center gap-8 overflow-hidden bg-navy px-6 py-8 text-on-navy lg:py-12">
+        <div aria-hidden="true" className="hidden lg:block">
+          <Helix variant="hero" height={340} width={240} spin speed={0.5} />
+        </div>
+        <ul className="relative max-w-sm space-y-3 text-sm">
+          {PROMISES.map((p, i) => (
+            <li key={p.text} className={`items-start gap-3 ${i === 1 ? "flex" : "hidden lg:flex"}`}>
+              <Icon name={p.icon} className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{p.text}</span>
+            </li>
+          ))}
+        </ul>
+      </aside>
     </div>
   );
 }

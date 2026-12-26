@@ -93,6 +93,8 @@ try {
     await passwords[0].type("TestPass123!");
     await passwords[1].type("TestPass123!"); // confirm password
     await clickButton(page, "Create my profile");
+    await page.waitForFunction(() => location.hash === "#/app/onboarding", { timeout: 15000 });
+    await clickButton(page, "Skip for now");
     await page.waitForFunction((path) => location.hash === `#${path}`, { timeout: 15000 }, "/app");
     await waitForText(page, "Welcome back");
   }, page);

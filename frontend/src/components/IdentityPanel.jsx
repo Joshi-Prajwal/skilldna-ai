@@ -70,8 +70,8 @@ export default function IdentityPanel({ documents, accountName, loading, error, 
                       ? "LinkedIn uploads must show your name and Skills section in the same file."
                       : d.name_read ? `Name read: ${d.name_read}` : "No name read from this file"}
                   </p>
+                  <Badge tone={meta.tone} className="mt-1.5">{meta.label}</Badge>
                 </div>
-                <Badge tone={meta.tone}>{meta.label}</Badge>
               </li>
             );
           })}
