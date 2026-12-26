@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Header, Request
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app.models.db_models import User
 from app.models.schemas import RegisterRequest, LoginRequest, AuthResponse, UserOut
@@ -10,6 +11,7 @@ from app.services.account_rules import (
 from app.logging_config import log
 from app.services import activity
 from app.services.admin import promote_if_listed
+from app.services.demo import DEMO_READ_ONLY, DEMO_SAFE_POSTS, demo_user
 from app.services.activity import log_activity
 from app.services.rate_limit import client_ip, login_guard, rate_limit, too_many_requests
 from app.utils.security import (
@@ -37,6 +39,7 @@ def _token_belongs_to(payload: dict, user: User) -> bool:
 
 
 def get_current_user(
+    request: Request,
     authorization: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> User:
@@ -63,6 +66,12 @@ def get_current_user(
     if not user.is_active:
         # A token issued before the account was disabled stops working immediately.
         raise HTTPException(status_code=401, detail=ACCOUNT_DISABLED)
+    if user.is_demo:
+        if not settings.demo_mode:
+            raise HTTPException(status_code=401, detail="The demo is switched off.")
+        # Here rather than on each route, so a route added later is read-only too.
+        if request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path not in DEMO_SAFE_POSTS:
+            raise HTTPException(status_code=403, detail=DEMO_READ_ONLY)
     return user
 
 
@@ -150,6 +159,26 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     return {"token": token, "user": user}
 
 
+@router.get("/demo")
+def demo_status():
+    """Whether to offer the demo."""
+    return {"enabled": settings.demo_mode}
+
+
+@router.post("/demo", response_model=AuthResponse, dependencies=[Depends(rate_limit("demo", by="ip"))])
+def demo_sign_in(db: Session = Depends(get_db)):
+    """Sign in to the shared read-only demo account. No password, and nothing to guess."""
+    if not settings.demo_mode:
+        raise HTTPException(status_code=404, detail="The demo is switched off.")
+    user = demo_user(db)
+    if user is None:
+        raise HTTPException(status_code=503, detail="The demo account is not set up yet.")
+    if user.role == "admin" or not user.is_active:
+        log.error("demo_account_refused", extra={"user_id": user.id, "role": user.role})
+        raise HTTPException(status_code=403, detail="The demo is not available.")
+    return {"token": create_access_token(user.id, user.email), "user": user}
+
+
 @router.get("/me", response_model=UserOut)
 def me(current_user: User = Depends(get_current_user)):
     return current_user
@@ -164,11 +193,12 @@ def authorize_user(user_id: int, current_user: User = Depends(get_current_user))
     return current_user
 
 
-def get_optional_user(authorization: str | None = Header(default=None), db: Session = Depends(get_db)) -> User | None:
+def get_optional_user(request: Request, authorization: str | None = Header(default=None),
+                      db: Session = Depends(get_db)) -> User | None:
     """The signed-in user if the request carries a valid token, otherwise None. Never raises."""
     if not authorization:
         return None
     try:
-        return get_current_user(authorization=authorization, db=db)
+        return get_current_user(request=request, authorization=authorization, db=db)
     except HTTPException:
         return None

@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, model_serializer
 
 
 class UserCreate(BaseModel):
@@ -14,6 +14,15 @@ class UserOut(BaseModel):
     email: str
     created_at: datetime
     role: str = "user"  # user | admin
+    is_demo: bool = False  # the public read-only demo account; sent only when true
+
+    @model_serializer(mode="wrap")
+    def _omit_is_demo_for_everyone_else(self, handler):
+        """Ordinary accounts keep the exact response they had."""
+        data = handler(self)
+        if not data.get("is_demo"):
+            data.pop("is_demo", None)
+        return data
 
     class Config:
         from_attributes = True

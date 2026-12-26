@@ -16,7 +16,8 @@ def get_skilldna_report(user_id: int, db: Session = Depends(get_db), _=Depends(a
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    log_activity(db, user_id, activity.REPORT_VIEW)
+    if not user.is_demo:  # every visitor shares it; looking is not worth recording
+        log_activity(db, user_id, activity.REPORT_VIEW)
     return build_report(db, user_id)
 
 

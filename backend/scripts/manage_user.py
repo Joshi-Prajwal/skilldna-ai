@@ -46,6 +46,9 @@ def main(argv: list[str] | None = None) -> int:
             except AdminRuleError as e:
                 print(f"Refused: {e} (use --force to do it anyway)", file=sys.stderr)
                 return 2
+        if args.role == "admin" and user.is_demo:
+            print("Refused: the demo account cannot be an administrator.", file=sys.stderr)
+            return 2
         if args.role:
             user.role = args.role
         if args.disable:

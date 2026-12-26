@@ -60,7 +60,7 @@ def is_listed_admin(email: str | None) -> bool:
 def promote_if_listed(db: Session, user: User) -> bool:
     """Make `user` an admin if ADMIN_EMAILS lists them. Never demotes. Never raises."""
     try:
-        if user.role == "admin" or not user.is_active or not is_listed_admin(user.email):
+        if user.role == "admin" or user.is_demo or not user.is_active or not is_listed_admin(user.email):
             return False
         user.role = "admin"
         db.commit()
@@ -103,6 +103,8 @@ def update_user(db: Session, admin: User, target: User, *, role: str | None, is_
         return changes
     if target.id == admin.id:
         raise AdminRuleError("You cannot change your own role or disable your own account.")
+    if role == "admin" and target.is_demo:
+        raise AdminRuleError("The demo account cannot be an administrator.")
     ensure_admin_remains(db, target, role=role, is_active=is_active)
     if "role" in changes:
         target.role = role

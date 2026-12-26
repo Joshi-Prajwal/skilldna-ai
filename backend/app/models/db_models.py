@@ -45,6 +45,13 @@ class User(Base):
     submissions = relationship("Submission", back_populates="user", cascade="all, delete-orphan")
     scores = relationship("SkillScore", back_populates="user", cascade="all, delete-orphan")
 
+    @property
+    def is_demo(self) -> bool:
+        """The public read-only demo account (see app.services.demo)."""
+        from app.services.demo import is_demo_email
+
+        return is_demo_email(self.email)
+
 
 class Submission(Base):
     """One uploaded artifact: a resume PDF, a LinkedIn screenshot, a

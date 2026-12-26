@@ -7,6 +7,7 @@ import { ToastProvider } from "./ui/Toast";
 import ErrorBoundary from "./ui/ErrorBoundary";
 import HelpBot from "./components/HelpBot";
 import WakeBanner from "./components/WakeBanner";
+import DemoBanner from "./components/DemoBanner";
 import AdminRoute from "./layout/AdminRoute";
 // Not lazy: it is the first page a visitor sees, and waiting for a second request delayed it.
 import Landing from "./pages/Landing";
@@ -55,6 +56,7 @@ export default function App() {
             </div>
           }
         >
+          <DemoBanner />
           <RouteBoundary>
           <Routes>
             <Route path="/" element={<Landing />} />

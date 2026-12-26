@@ -56,6 +56,7 @@ class RateLimiter:
             "auth": settings.rate_limit_auth_per_minute,
             "upload": settings.rate_limit_upload_per_minute,
             "llm": settings.rate_limit_llm_per_minute,
+            "demo": settings.rate_limit_demo_per_minute,
         }
         self._hits: dict[str, deque[float]] = {}
         self._lock = threading.Lock()

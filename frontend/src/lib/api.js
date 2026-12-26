@@ -105,6 +105,10 @@ export const auth = {
 
   me: () => request("/auth/me"),
 
+  // The shared read-only account, offered only when the server says so.
+  demoStatus: () => request("/auth/demo"),
+  demo: () => request("/auth/demo", { method: "POST" }),
+
   saveSession: (token, user) => {
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(user));

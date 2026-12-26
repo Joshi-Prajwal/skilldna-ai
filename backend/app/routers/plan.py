@@ -131,8 +131,9 @@ def get_plan(role: str = "Full-Stack Developer", mode: str = "gap", user: User =
              db: Session = Depends(get_db)):
     _check_role(role)
     _check_mode(mode)
-    plan = _full_plan(db, user, role, mode=mode)
-    if mode == "gap":
+    # the demo account is only read, so looking at its plan records nothing
+    plan = _full_plan(db, user, role, record_baselines=not user.is_demo, mode=mode)
+    if mode == "gap" and not user.is_demo:
         _record_snapshot(db, user.id, role, plan)
     return plan
 

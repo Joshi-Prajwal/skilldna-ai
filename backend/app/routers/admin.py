@@ -24,7 +24,7 @@ from app.services.admin import AdminRuleError
 
 def require_admin(user: User = Depends(get_current_user)) -> User:
     """401 comes from get_current_user (no token, bad token, disabled account); 403 from here."""
-    if user.role != "admin":
+    if user.role != "admin" or user.is_demo:
         raise HTTPException(status_code=403, detail="Administrator access required")
     return user
 

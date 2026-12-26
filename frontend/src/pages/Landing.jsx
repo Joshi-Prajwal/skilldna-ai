@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import Helix from "../components/Helix";
+import TryDemo from "../components/TryDemo";
 import { scrollToSection } from "../components/landing/scrollToSection";
 import Button from "../ui/Button";
 import Icon from "../ui/Icon";
@@ -78,6 +79,8 @@ export default function Landing() {
                 See how it works
               </button>
             </div>
+            {/* the space is kept, so the picture below does not jump when the server answers */}
+            <div className="mt-3 min-h-11"><TryDemo /></div>
           </div>
           <figure className="mx-auto mt-12 max-w-sm [&_svg]:h-64 md:[&_svg]:h-96">
             {/* the strands fade out at both ends instead of stopping in a point */}

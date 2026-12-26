@@ -44,6 +44,13 @@ export function AuthProvider({ children }) {
     return u;
   }, []);
 
+  const demoLogin = useCallback(async () => {
+    const { token, user: u } = await authApi.demo();
+    authApi.saveSession(token, u);
+    setUser(u);
+    return u;
+  }, []);
+
   const logout = useCallback(() => {
     authApi.clearSession();
     setUser(null);
@@ -62,7 +69,7 @@ export function AuthProvider({ children }) {
   const isAdmin = role === "admin";
 
   return (
-    <AuthContext.Provider value={{ user, role, isAdmin, checking, login, register, logout }}>
+    <AuthContext.Provider value={{ user, role, isAdmin, checking, login, register, demoLogin, logout }}>
       {children}
     </AuthContext.Provider>
   );

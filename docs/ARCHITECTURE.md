@@ -135,6 +135,7 @@ Key decisions:
 - **Scoring:** only submissions with status `processed` contribute. Reports are computed on read and never written. `GET /report/{id}/explain` returns the same user's working (each skill's confidences and each source's points) from the same functions, for the "How was this score calculated?" drawer.
 - **Pages:** the dashboard is `/app`, the report `/app/report` (`/report` and `/app/score` redirect to it), the first-time set-up `/app/onboarding`. Whether the set-up has been seen is remembered per browser (`lib/onboarding.js`).
 - **Batches:** a multi-file upload gives each file its own result. One bad file does not stop the others.
+- **Demo account:** `app/services/demo.py`. One fixed non-Gmail address, so it cannot be registered or signed in to with a password. `get_current_user` refuses every method but GET, HEAD and OPTIONS for it (two helper routes that store nothing are excepted), so a new write route is covered without doing anything; a GET that writes must check `user.is_demo` itself, and `tests/test_demo.py` compares row counts across every GET.
 - **Accounts:** Gmail only. Dotted and undotted forms of an address map to the same mailbox (`email_canonical`).
 - **Passwords:** PBKDF2-SHA256 with a per-user salt. The rules are enforced at sign-up and mirrored in the form for live feedback.
 - **Migrations:** every schema change is an Alembic migration in `backend/migrations/versions/`. `0001_baseline` is the schema as it was when Alembic was introduced; later files build on it. See section 9.

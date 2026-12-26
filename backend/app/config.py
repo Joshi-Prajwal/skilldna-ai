@@ -73,6 +73,8 @@ class Settings:
     login_lockout_seconds: int
     login_lockout_max_seconds: int
     trust_proxy_headers: bool
+    demo_mode: bool
+    rate_limit_demo_per_minute: int
     admin_emails: tuple[str, ...]
     log_level: str
 
@@ -208,6 +210,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         login_lockout_seconds=_positive_int(env, "LOGIN_LOCKOUT_SECONDS", 30),
         login_lockout_max_seconds=_positive_int(env, "LOGIN_LOCKOUT_MAX_SECONDS", 900),
         trust_proxy_headers=_flag(env.get("TRUST_PROXY_HEADERS"), False),
+        # A public, read-only demo account at POST /auth/demo; see app.services.demo.
+        demo_mode=_flag(env.get("DEMO_MODE"), False),
+        rate_limit_demo_per_minute=_positive_int(env, "RATE_LIMIT_DEMO_PER_MINUTE", 5),
         # Accounts that become admins when they register or next sign in. Compared with the
         # same rules as sign-in (case and Gmail dots ignored); see app.services.admin.
         admin_emails=tuple(e.strip().lower() for e in (env.get("ADMIN_EMAILS") or "").split(",") if e.strip()),

@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import Helix from "../components/Helix";
 import AmbientBackground from "../components/AmbientBackground";
 import StrengthMeter from "../components/StrengthMeter";
+import TryDemo from "../components/TryDemo";
 import Button from "../ui/Button";
 import Icon from "../ui/Icon";
 import { PasswordField, TextField } from "../ui/Field";
@@ -139,6 +140,8 @@ export default function Login() {
                 {submitting ? (registering ? "Creating profile…" : "Signing in…") : registering ? "Create my profile" : "Sign in"}
               </Button>
             </form>
+
+            {!registering && <TryDemo className="mt-4" />}
 
             <p className="mt-6 text-center text-sm text-ink-soft">
               {registering ? "Already have a profile?" : "New here?"}{" "}
