@@ -1,7 +1,7 @@
 # Multi-stage: build the Vite app with Node, then serve the static output
 # with nginx. Nobody running this container needs Node installed at all.
 
-FROM node:20-slim AS build
+FROM node:22-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
