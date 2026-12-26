@@ -10,6 +10,8 @@ Project Synopsis 22UIS717P — Basaveshwar Engineering College Bagalkote, Depart
 
 Live deployment refreshed on 2026-10-02.
 
+To host it on free plans (Render, Neon or Supabase, Vercel), see [DEPLOY.md](DEPLOY.md).
+
 ## Overview
 
 Most career tools rely on what a candidate writes on a resume. SkillDNA AI challenges that by verifying whether the claimed skills are actually supported by evidence from real sources.
