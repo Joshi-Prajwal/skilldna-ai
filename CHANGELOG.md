@@ -60,6 +60,7 @@ All notable changes to this project will be documented in this file.
 - Deployment files: `render.yaml`; the container listens on `PORT`, runs one worker and refills the demo when `DEMO_MODE=1`. New optional settings `CLIENT_IP_HEADER` (a caller address that cannot be forged) and `HEALTH_DB_CACHE_SECONDS`. CI installs Tesseract and runs the frontend tests; GitHub Pages publishing is off unless `ENABLE_PAGES` is `true`, and reads `VITE_API_URL` from a repository variable.
 - A demo sign-in now refreshes demo data whose dates have aged.
 - Added `DEPLOY.md`: database, backend, frontend, demo, first admin, keep-alive, smoke test (Render, Neon or Supabase, Vercel).
+- A real-looking name and e-mail addresses in tests, test images, comments and one error message were replaced with the fictional "Tarun Example", in every local commit.
 
 ## 2.0.0 - 2026-09-23
 
