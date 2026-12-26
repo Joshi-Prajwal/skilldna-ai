@@ -36,7 +36,7 @@ FastAPI backend and a React frontend that you run yourself.
 | Resume (PDF) | Text of the file, matched to a skill list | 0.40 to 0.58, by how the skill is used | 30 |
 | GitHub | Public repositories and their main language | up to 0.90 | 30 |
 | LinkedIn (screenshot or profile PDF) | The Skills section and the connection count | as a resume mention; communication 0.30 to 0.70 from connections | 25 |
-| Certificates (PDF or image) | Text of the file, by OCR for images | a resume-style match plus 0.20, at most 0.95 | 15 |
+| Certificates (PDF or image) | Text of the file, by OCR for images | a resume-style match plus 0.20, so 0.60 to 0.78 | 15 |
 
 The name on a resume, LinkedIn upload or certificate must match the account name, or the file is kept
 but not counted.
@@ -206,7 +206,7 @@ Backend variables go in `backend/.env` or the environment. None is required for 
 
 | Variable | Required | Purpose (default) |
 |---|---|---|
-| `ENV` | On a real deployment | `production` turns on the startup checks and HSTS (`development`) |
+| `ENV` (or `APP_ENV`) | On a real deployment | `production` turns on the startup checks and HSTS (`development`) |
 | `SECRET_KEY` | In production | Signs sign-in tokens; at least 32 characters |
 | `CORS_ORIGINS` | In production | Exact frontend origins, comma-separated (local Vite addresses) |
 | `DATABASE_URL` | No | SQLite or PostgreSQL URL (`sqlite:///./skilldna.db`) |
@@ -255,13 +255,14 @@ every change is refused.
 ## Privacy and security
 
 **Stored by the server:** your name, Gmail address and a salted password hash; uploaded files; the text
-extracted from them and the skills found; plan, practice, interview and daily-challenge history; and an
+extracted from them and the skills found; your GitHub username and target role; plan, practice, interview and daily-challenge history; and an
 activity log that includes IP addresses. Camera video is not uploaded.
 
 **Sent elsewhere:**
 
 - GitHub: the username you enter.
-- Anthropic, only if `ANTHROPIC_API_KEY` is set: helper questions and recent messages, and, unless you
+- Anthropic, only if `ANTHROPIC_API_KEY` is set: helper questions and recent messages (also from
+  visitors who are not signed in), and, unless you
   turn it off on your profile, your first name, target role, score, strengths, gaps and streak; in an
   interview, the role, the question and your answer. Uploaded documents are not sent.
 - Spoken interview answers use your browser's speech recognition, which in some browsers sends audio to
@@ -279,6 +280,9 @@ its data and uploaded files.
 - OCR accuracy depends on the image; skills are matched against a fixed list, so some are missed.
 - GitHub analysis sees public repositories only, and each repository's main language.
 - **The GitHub username is not verified as yours.**
+- Email addresses are not verified. Register any `ADMIN_EMAILS` address yourself before sharing a site.
+- With an Anthropic key set, visitors who are not signed in can use the helper on your key, within the
+  per-address rate limit.
 - There is no live job-market data; role expectations are written into the app.
 - Document checks compare names; they do not prove a certificate is genuine.
 - Proctoring runs in the browser and cannot see a second device or another person.
@@ -301,7 +305,8 @@ cd frontend && npm test -- --run && npm run lint && npm run build
 
 At 3.0.0 there are 512 backend tests and 319 frontend tests. Without Tesseract and PostgreSQL, 15 of
 the backend tests are skipped. CI runs the suite on SQLite and again on PostgreSQL, both with Tesseract.
-Browser checks are in [e2e](e2e/README.md).
+CI also builds both Docker images and checks the backend's `/health`. Browser checks are in
+[e2e](e2e/README.md); they are run by hand, not in CI.
 
 ## Roadmap
 

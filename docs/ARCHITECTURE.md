@@ -147,7 +147,10 @@ Key decisions:
 | Backend unit and API | `cd backend && pytest` | Services, routes, identity, accounts, plan, daily, mock, security |
 | Frontend unit | `cd frontend && npm test` | Pages, primitives, theme, toasts, header, rules |
 | Browser flows | `cd e2e && npm run e2e` | Sign-up, plan, daily, exam, against a built app |
-| Motion | `cd e2e && node motion.mjs` | Background motion, scroll states, reduced motion, phone layout, navigation regressions |
+| Motion | `cd e2e && node motion.mjs` | Helix, in-page scrolling, reduced motion, phone layout |
+| Live suites | `cd e2e && node live/run-all.mjs` | Uploads, identity checks, interview, profile and account flows, against the dev server |
+
+CI runs the first two, on SQLite and PostgreSQL, and builds the Docker images. The browser suites are run by hand.
 
 ## 6. Conventions
 
@@ -189,7 +192,7 @@ A new upload route must go through `upload_guard`. A new route that calls an LLM
 - **JSON:** plain `JSON` columns (not `JSONB`), so key order is preserved. Reassign a JSON value to save it (`row.answers = {**row.answers, key: value}`); in-place changes are not tracked.
 - **Text comparison:** PostgreSQL compares text case-sensitively. Emails are lowercased before they are stored or looked up; do the same for any new text key.
 - **Indexes:** PostgreSQL does not index foreign keys by itself. A column used in a `filter()` gets `index=True` unless a unique constraint already starts with it.
-- **Activity log:** `log_activity(db, user, action, details)` in `app/services/activity.py`. It never raises, cleans `details` of anything sensitive, takes the IP from the current request, and commits the session. Call it after your own commit. In the report route it runs before `build_report()`, because that function leaves unsaved score objects on the session.
+- **Activity log:** `log_activity(db, user, action, details)` in `app/services/activity.py`. It never raises, cleans `details` of anything sensitive, takes the IP from the current request, and commits the session. Call it after your own commit.
 - **Roles and disabled accounts:** `users.role` is `user` or `admin` (enforced by a check constraint); `users.is_active` false blocks sign-in (403 after a correct password) and makes existing tokens fail with 401 in `get_current_user`.
 - **Tests on PostgreSQL:** `scripts/test_postgres.sh` runs the whole suite against a throwaway `postgres:16`. Tests marked `@pytest.mark.postgres` only run there.
 
