@@ -24,12 +24,12 @@ export default function Accordion({ items, single = false, defaultOpen = [], hea
       {items.map((item) => {
         const isOpen = open.has(item.id);
         return (
-          <div key={item.id}>
+          <div key={item.id} className="[&:first-child>*>button]:rounded-t-card [&:last-child>*>button]:rounded-b-card">
             <Heading className="m-0">
               <button
                 type="button" id={`${base}-h-${item.id}`} aria-expanded={isOpen} aria-controls={`${base}-p-${item.id}`}
                 onClick={() => toggle(item.id)}
-                className="flex w-full items-center justify-between gap-4 rounded-card px-5 py-4 text-left font-display text-base font-medium text-ink transition-colors duration-150 hover:bg-paper-dim"
+                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-display text-base font-medium text-ink transition-colors duration-150 hover:bg-paper-dim"
               >
                 <span>{item.title}</span>
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line text-ink-soft">

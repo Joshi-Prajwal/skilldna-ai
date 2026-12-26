@@ -36,3 +36,8 @@ export function historyPoints(rows) {
   for (const row of rows || []) if (!byDay.has(row.day)) byDay.set(row.day, row.overall_score);
   return [...byDay].map(([day, score]) => ({ day, score })).sort((a, b) => a.day.localeCompare(b.day));
 }
+
+/** The server's rule for one skill (scoring_engine._noisy_or): 100 × (1 − Π(1 − confidence)), one decimal. */
+export function noisyOr(confidences) {
+  return Math.round((1 - confidences.reduce((miss, c) => miss * (1 - c), 1)) * 1000) / 10;
+}

@@ -57,14 +57,15 @@ describe("B4: landing numbers are never left at zero", () => {
     return [...document.querySelectorAll("[data-count]")].map((el) => [el.dataset.count, el.textContent]);
   }
 
-  it("shows the final numbers with reduced motion", () => {
+  it("shows the final numbers with reduced motion", async () => {
     restore = withReducedMotion(true);
     render(<AuthContext.Provider value={{ user: null }}><MemoryRouter><Landing /></MemoryRouter></AuthContext.Provider>);
+    await screen.findByRole("table", {}, { timeout: 5000 }); // the sections below the hero load after it
     expect(counters()).toEqual([["1", "1"], ["55", "55"], ["3", "3"], ["90", "90"]]);
   });
 
   it("keeps the final numbers in the markup itself, so they are right before any script runs", () => {
-    const source = readFileSync(join(SRC, "pages", "Landing.jsx"), "utf8");
+    const source = readFileSync(join(SRC, "components", "landing", "LandingSections.jsx"), "utf8");
     const spans = [...source.matchAll(/data-count="(\d+)">(\d+)</g)].map((m) => [m[1], m[2]]);
     expect(spans).toHaveLength(4);
     for (const [target, shown] of spans) expect(shown).toBe(target);

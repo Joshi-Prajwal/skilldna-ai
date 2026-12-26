@@ -24,6 +24,7 @@ const STATE = {
 
 export default function SourceCard({
   source, state = "empty", title, description, detail, points, onAdd, addLabel, disabled = false, className = "", children,
+  badge, expanded, // for a card that explains rather than uploads: its own label, and "+" opens more
 }) {
   const meta = sourceMeta(source);
   const info = STATE[state] || STATE.empty;
@@ -34,7 +35,7 @@ export default function SourceCard({
 
   return (
     <article
-      aria-label={`${name}: ${info.label}`}
+      aria-label={`${name}: ${badge || info.label}`}
       aria-busy={state === "loading" || undefined}
       className={`group relative flex min-h-44 flex-col gap-3 rounded-card border p-5 ${meta.soft} ${meta.border} ${className}`}
     >
@@ -53,7 +54,7 @@ export default function SourceCard({
         <div className="min-w-0">
           <span className={`inline-flex items-center gap-1 rounded-pill bg-surface/70 px-2.5 py-1 font-mono text-[11px] ${problem ? "text-gap-text" : meta.text}`}>
             {info.icon && <Icon name={info.icon} className="h-3 w-3" />}
-            {info.label}
+            {badge || info.label}
           </span>
           {points != null && state === "counted" && (
             <p className="mt-1.5 font-mono text-xs text-ink">
@@ -66,10 +67,10 @@ export default function SourceCard({
           <ProgressRing size={44} color={meta.stroke} label={`Reading your ${name.toLowerCase()}`} />
         ) : canAct && onAdd ? (
           <button
-            type="button" onClick={onAdd} disabled={disabled} aria-label={action}
+            type="button" onClick={onAdd} disabled={disabled} aria-label={action} aria-expanded={expanded}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition-transform duration-200 hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-soft"
           >
-            <Icon name="plus" className="h-5 w-5 transition-transform duration-200 group-hover:rotate-90" />
+            <Icon name={expanded ? "minus" : "plus"} className="h-5 w-5 transition-transform duration-200 group-hover:rotate-90" />
           </button>
         ) : null}
       </footer>

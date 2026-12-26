@@ -7,8 +7,9 @@ import { ToastProvider } from "./ui/Toast";
 import ErrorBoundary from "./ui/ErrorBoundary";
 import HelpBot from "./components/HelpBot";
 import AdminRoute from "./layout/AdminRoute";
+// Not lazy: it is the first page a visitor sees, and waiting for a second request delayed it.
+import Landing from "./pages/Landing";
 
-const Landing = lazy(() => import("./pages/Landing"));
 const Login = lazy(() => import("./pages/Login"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const MockExam = lazy(() => import("./pages/MockExam"));

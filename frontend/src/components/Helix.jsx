@@ -1,5 +1,5 @@
 import { useMemo, useRef, useEffect, useCallback } from "react";
-import { gsap } from "../lib/gsapSetup";
+import { prefersReducedMotion } from "../lib/reducedMotion";
 
 /**
  * The signature visual for SkillDNA AI.
@@ -11,7 +11,7 @@ import { gsap } from "../lib/gsapSetup";
  * engine's noisy-OR combination, not decoration.
  *
  * When `spin` is true, the helix genuinely rotates — the phase offset is
- * driven every frame by GSAP's ticker and written straight to the SVG
+ * driven every animation frame and written straight to the SVG
  * attributes via refs (bypassing React re-render), so it stays smooth
  * even with 10+ nodes animating at once.
  *
@@ -66,10 +66,16 @@ export default function Helix({
   const initialRightPath = useMemo(() => computeStrand(Math.PI, 0), [computeStrand]);
 
   useEffect(() => {
-    if (!spin) return;
+    if (!spin || prefersReducedMotion()) return;
 
-    const tick = () => {
-      phaseRef.current += 0.012 * speed;
+    let frame;
+    let last;
+    const tick = (now) => {
+      // by the clock, so it turns at the same speed on a 60 Hz and a 120 Hz screen
+      const frames = last === undefined ? 1 : Math.min((now - last) / (1000 / 60), 4);
+      last = now;
+      phaseRef.current += 0.012 * speed * frames;
+      frame = requestAnimationFrame(tick);
       const gp = phaseRef.current;
 
       if (leftPathRef.current) leftPathRef.current.setAttribute("d", computeStrand(0, gp));
@@ -101,8 +107,8 @@ export default function Helix({
       });
     };
 
-    gsap.ticker.add(tick);
-    return () => gsap.ticker.remove(tick);
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, [amplitude, centerX, computeStrand, height, rungGeometry, speed, spin]);
 
   const staticRungs = useMemo(() => {

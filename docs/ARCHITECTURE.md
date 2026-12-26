@@ -106,9 +106,10 @@ Every primitive and state is shown at `/#/design` (`pages/DesignGuide.jsx`), in 
 
 ### 3.5 Motion
 
-- Entrances: `Appear` (fade and lift on mount, keyed per screen), GSAP timelines on dashboards and landing.
-- Scroll: `ScrollProgress`, `ScrubText`, pinned sticky steps on the landing page (desktop only).
-- Ambient: `AmbientBackground` (aurora), `HelixBackdrop` (rotating helix), `SequenceBackground` (node network).
+- Entrances: `Appear` (fade and lift on mount, keyed per screen), GSAP timelines on dashboards, CSS `.reveal`.
+- Scroll: `ScrollProgress`; on the landing page only the two example numbers count up as they come into view.
+- Ambient: `AmbientBackground` (aurora); the landing hero's `Helix` turns on the browser's frame timer, without GSAP.
+- The landing page: `pages/Landing.jsx` (header and hero, in the main bundle) and `components/landing/` (everything below, its own chunk). `.band-dark` in `index.css` gives a section the dark palette on a light page.
 - The live exam screen has no motion, so nothing distracts from the timer.
 - Reduced motion (`prefers-reduced-motion`) turns off every continuous and scroll-driven effect and shows content in its final state.
 

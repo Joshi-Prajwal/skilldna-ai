@@ -1,6 +1,6 @@
 # SkillDNA AI: design plan
 
-Status: approved on 2026-11-14. Steps 0 to 6 are done (bug fixes, tokens, fonts, primitives and the `/#/design` style guide, app shell, source cards and score gauge, dashboard, report page and onboarding), as are step 9 (admin tables) and the login and register part of step 10; see section 9 for the decisions taken.
+Status: approved on 2026-11-14. Steps 0 to 6 are done (bug fixes, tokens, fonts, primitives and the `/#/design` style guide, app shell, source cards and score gauge, dashboard, report page and onboarding), as are step 9 (admin tables) and step 10 (landing page, login and register; the 3D hero was not built); see section 9 for the decisions taken.
 Written 2026-11-14 against branch `v3-finish`.
 
 **The idea in one line.** Every skill is a *claim* until a second source confirms it. The interface should make that visible everywhere: a claim is one strand, a confirmation is the second strand, and each source has its own colour that never changes.

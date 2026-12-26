@@ -1,12 +1,10 @@
 import { useLayoutEffect } from "react";
 import { gsap, ScrollTrigger } from "./gsapSetup";
+import { prefersReducedMotion } from "./reducedMotion";
 
 export { gsap, ScrollTrigger };
 
-/** True when the user asked the system for less motion. */
-export function prefersReducedMotion() {
-  return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-}
+export { prefersReducedMotion };
 
 /**
  * Run GSAP setup inside a scoped context and undo it all on unmount or when `deps` change.

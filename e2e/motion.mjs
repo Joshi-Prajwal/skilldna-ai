@@ -1,4 +1,4 @@
-// Browser checks for the GSAP motion: background, pinned scroll sequence, reduced motion and mobile.
+// Browser checks for motion: the hero helix, in-page scrolling, reduced motion and the phone layout.
 // Run with the built frontend (see README). Every check reads real computed styles and transforms.
 import fs from "node:fs";
 import path from "node:path";
@@ -47,78 +47,12 @@ try {
   await page.goto(route("/"), { waitUntil: "networkidle0" });
   await sleep(2600);
 
-  const helixD = () => page.evaluate(() => document.querySelector("svg path")?.getAttribute("d") || "");
+  const helixD = () => page.evaluate(() => document.querySelector("figure svg path")?.getAttribute("d") || "");
   const d1 = await helixD();
   await sleep(700);
-  const d2 = await helixD();
-  check("helix backdrop rotates on its own (ticker)", d1 && d1 !== d2);
-
-  const aurora = () => page.evaluate(() => getComputedStyle(document.querySelector("[data-aurora]")).transform);
-  const a1 = await aurora();
-  await sleep(1200);
-  const a2 = await aurora();
-  check("aurora fields drift over time", a1 !== a2);
-
-  const progress = () => page.evaluate(() => {
-    const bar = document.querySelector("[data-scroll-progress]");
-    return bar ? parseFloat(new DOMMatrix(getComputedStyle(bar).transform).a) : -1;
-  });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await sleep(400);
-  const p0 = await progress();
-  await page.evaluate(() => window.scrollTo(0, 1500));
-  await sleep(900);
-  const p1 = await progress();
-  check("scroll progress bar fills as you scroll", p1 > p0 + 0.2, `${p0.toFixed(2)} -> ${p1.toFixed(2)}`);
-
-  // "How it works" sticks while the section scrolls past: the steps block holds its 96 px offset.
-  const stickyTop = () => page.evaluate(() => Math.round(document.querySelector("[data-steps-stick]").getBoundingClientRect().top));
-  await page.evaluate(() => window.scrollTo(0, 900));
-  await sleep(700);
-  const stickyA = await stickyTop();
-  await page.evaluate(() => window.scrollTo(0, 1250));
-  await sleep(700);
-  const stickyB = await stickyTop();
-  check("how-it-works steps stay in view while the section scrolls", Math.abs(stickyA - 96) <= 3 && Math.abs(stickyB - 96) <= 3,
-    `top ${stickyA}px then ${stickyB}px`);
-
-  // Step cards light up in order as the pin progresses.
-  const cardOpacity = (i) => page.evaluate((k) => parseFloat(getComputedStyle(document.querySelectorAll("[data-step-card]")[k]).opacity), i);
-  await page.evaluate(() => window.scrollTo(0, 820));
-  await sleep(600);
-  const first = await cardOpacity(0);
-  const lastEarly = await cardOpacity(3);
-  await page.evaluate(() => window.scrollTo(0, 1600));
-  await sleep(900);
-  const lastLate = await cardOpacity(3);
-  check("step cards light up in order as you scroll the section", first > lastEarly && lastLate > 0.95,
-    `card1 ${first.toFixed(2)}, card4 early ${lastEarly.toFixed(2)} late ${lastLate.toFixed(2)}`);
-
-  // The sequence line stays inside its grid (it used to run into the next section).
-  const lineInside = await page.evaluate(() => {
-    const svg = document.querySelector("[data-steps-section] svg");
-    const grid = document.querySelector("[data-steps-section] .grid");
-    return svg.getBoundingClientRect().bottom <= grid.getBoundingClientRect().bottom + 2;
-  });
-  check("sequence line stays inside the steps grid", lineInside);
-
-  // Explainer text lights up word by word.
-  // Put the paragraph in the middle of the screen, then let the scrub catch up.
-  await page.evaluate(() => {
-    const top = document.querySelector("[data-word]").parentElement.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo(0, top - window.innerHeight * 0.45);
-  });
-  await sleep(1200);
-  const words = await page.evaluate(() => {
-    const all = [...document.querySelectorAll("[data-word]")];
-    const op = (el) => parseFloat(getComputedStyle(el).opacity);
-    return { first: op(all[0]), last: op(all[all.length - 1]) };
-  });
-  check("explainer words light up as you scroll", words.first > words.last, `first ${words.first.toFixed(2)}, last ${words.last.toFixed(2)}`);
+  check("hero helix turns on its own", d1 && d1 !== (await helixD()));
 
   // "See how it works" must scroll to the section, not change the route (the page used to go blank).
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await sleep(300);
   await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.innerText.trim() === "See how it works").click());
   await sleep(1600);
   const afterClick = await page.evaluate(() => ({
@@ -151,31 +85,22 @@ try {
   page = await newPage();
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   await page.goto(route("/"), { waitUntil: "networkidle0" });
-  await sleep(300);
-  const reduced = await page.evaluate(() => ({
-    pinned: !!document.querySelector(".pin-spacer"),
-    cardOpacity: parseFloat(getComputedStyle(document.querySelector("[data-step-card]")).opacity),
-    heroVisible: parseFloat(getComputedStyle(document.querySelector("[data-hero-line]")).opacity),
-    helixD: document.querySelector("svg path")?.getAttribute("d") || "",
-  }));
+  await sleep(600);
+  const still = () => page.evaluate(() => document.querySelector("figure svg path")?.getAttribute("d") || "");
+  const s1 = await still();
   await sleep(700);
-  const reducedHelixD = await page.evaluate(() => document.querySelector("svg path")?.getAttribute("d") || "");
-  check("reduced motion: no pinning, content fully visible", !reduced.pinned && reduced.cardOpacity === 1 && reduced.heroVisible === 1,
-    `pinned=${reduced.pinned} card=${reduced.cardOpacity} hero=${reduced.heroVisible}`);
-  check("reduced motion: backdrop is still, not spinning", reduced.helixD === reducedHelixD && reduced.helixD.length > 0);
+  check("reduced motion: the helix does not turn", s1.length > 0 && s1 === (await still()));
+  const counts = await page.evaluate(() => [...document.querySelectorAll("[data-count]")].map((el) => el.textContent === el.dataset.count));
+  check("reduced motion: the numbers show their final values", counts.length === 4 && counts.every(Boolean));
   await page.close();
 
   // ---------- mobile ----------
   page = await newPage();
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await page.goto(route("/"), { waitUntil: "networkidle0" });
-  await sleep(2400);
-  const mobile = await page.evaluate(() => ({
-    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    helixHidden: getComputedStyle(document.querySelector("[aria-hidden='true'] svg").parentElement).display === "none",
-  }));
-  check("phone layout: no horizontal scroll", mobile.overflow <= 1, `overflow ${mobile.overflow}px`);
-  check("phone layout: helix backdrop hidden", mobile.helixHidden);
+  await sleep(1500);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  check("phone layout: no horizontal scroll", overflow <= 1, `overflow ${overflow}px`);
   await page.screenshot({ path: path.join(ARTIFACTS, "landing-mobile.png"), fullPage: false });
   await page.close();
 } catch (err) {
