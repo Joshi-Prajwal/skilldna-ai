@@ -128,7 +128,7 @@ export default function UploadCard({
       )}
 
       {mode === "text" && (
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <input
             type="text"
             aria-label={`${title} username or profile URL`}
@@ -136,7 +136,7 @@ export default function UploadCard({
             onChange={(e) => setTextValue(e.target.value)}
             placeholder={textPlaceholder}
             onKeyDown={(e) => e.key === "Enter" && submitText()}
-            className="h-11 min-w-0 flex-1 rounded-pill border border-line bg-surface px-4 font-mono text-sm text-ink"
+            className="h-11 min-w-36 flex-1 rounded-pill border border-line bg-surface px-4 font-mono text-sm text-ink"
           />
           <Button onClick={submitText} disabled={busy} className="whitespace-nowrap">
             {busy ? "Reading…" : buttonLabel}

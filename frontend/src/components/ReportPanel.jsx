@@ -1,141 +1,160 @@
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import { useId, useState } from "react";
+import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts";
 import Helix from "./Helix";
-import { AXIS_LABEL_TICK, AXIS_TICK, CHART, TOOLTIP_STYLE, skillLabel } from "../lib/chartTheme";
+import StrandBar from "./StrandBar";
 import Card from "../ui/Card";
-import ScoreGauge from "../ui/ScoreGauge";
+import EmptyState from "../ui/EmptyState";
+import Icon from "../ui/Icon";
+import Skeleton from "../ui/Skeleton";
+import SourceChip from "../ui/SourceChip";
+import Tabs, { TabPanel } from "../ui/Tabs";
+import { AXIS_LABEL_TICK, AXIS_TICK, CHART, TOOLTIP_STYLE, skillLabel } from "../lib/chartTheme";
+import { prefersReducedMotion } from "../lib/motion";
+import { backingFor, categoryScores, formula } from "../lib/evidence";
+import { SOURCE_ORDER, sourceMeta } from "../lib/sources";
 
-const EMPTY_SOURCES = { resume: 0, github: 0, linkedin: 0, certificate: 0 };
+/*
+ * The body of the report page: every skill with the sources behind it, the shape of the
+ * skills by category, the evidence strand and what to do next.
+ */
 
-// Colour says one thing only: coral marks a gap.
-function ScoreBadge({ score }) {
-  return <span className={`font-mono font-semibold ${score < 60 ? "text-gap-text" : "text-ink"}`}>{score.toFixed(0)}</span>;
+// Short forms for the radar's axis, so no label is cut off on a phone. The full names are in the text summary.
+const SHORT_CATEGORY = { "Programming Language": "Languages", "Cloud/DevOps": "Cloud", "Soft Skill": "Soft skills" };
+
+const FILTERS = [
+  { id: "all", label: "All", test: () => true },
+  { id: "strengths", label: "Strengths", test: (s) => s.score >= 60 },
+  { id: "gaps", label: "Gaps", test: (s) => s.score < 60 },
+  { id: "single", label: "Claims", test: (s) => (s.sources || []).length < 2 },
+];
+
+function SkillRow({ skill, evidence }) {
+  const [open, setOpen] = useState(false);
+  const panel = useId();
+  const backing = backingFor(skill, evidence);
+  const sources = backing.map((b) => sourceMeta(b.source).label).join(", ");
+  const name = skillLabel(skill);
+  return (
+    <li>
+      <h3 className="m-0">
+        <button type="button" aria-expanded={open} aria-controls={panel} onClick={() => setOpen((o) => !o)}
+                className="grid w-full grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-2 rounded-control px-4 py-3 text-left transition-colors duration-150 hover:bg-paper-dim md:grid-cols-[11rem_1fr_3rem_auto]">
+          <span className="font-display font-medium md:col-start-1 md:row-start-1">{name}</span>
+          <span className="col-span-3 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1">
+            <StrandBar score={skill.score} backing={backing} label={`${name}: ${Math.round(skill.score)} of 100, backed by ${sources}`} />
+          </span>
+          <span className={`text-right font-mono font-semibold ${skill.score < 60 ? "text-gap-text" : "text-ink"}`}>{Math.round(skill.score)}</span>
+          <Icon name={open ? "minus" : "plus"} className="h-4 w-4 text-ink-soft" />
+        </button>
+      </h3>
+      <div id={panel} hidden={!open} className="reveal space-y-3 px-4 pb-4 text-sm">
+        <ul className="flex flex-wrap gap-1.5" aria-label={`Sources for ${name}`}>
+          {SOURCE_ORDER.map((key) => <li key={key}><SourceChip source={key} active={backing.some((b) => b.source === key)} /></li>)}
+        </ul>
+        <p className="text-ink-soft">
+          {backing.length > 1
+            ? `${backing.length} sources agree on this skill.`
+            : `Only your ${sources.toLowerCase()} shows this. It is a claim until a second source confirms it.`}
+        </p>
+        {evidence?.length > 0 && <p className="break-words font-mono text-xs text-ink-soft">({formula(evidence)}) × 100 = {skill.score}</p>}
+      </div>
+    </li>
+  );
 }
 
-/* ── main component ───────────────────────────────────────────────── */
-export default function ReportPanel({ report, loading }) {
+function CategoryShape({ scores }) {
+  const data = categoryScores(scores);
+  return (
+    <Card aria-label="Skills by category" className="space-y-3">
+      <h2 className="font-display text-lg font-medium">Shape by category</h2>
+      <p className="sr-only">{data.map((d) => `${d.category}: average ${d.score} across ${d.count}`).join(". ")}.</p>
+      {data.length >= 3 ? (
+        <div className="h-64" aria-hidden="true">
+          <ResponsiveContainer width="100%" height="100%">
+            <RadarChart accessibilityLayer={false} data={data} outerRadius="58%">
+              <PolarGrid stroke={CHART.line} />
+              <PolarAngleAxis dataKey="category" tick={AXIS_LABEL_TICK} tickFormatter={(c) => SHORT_CATEGORY[c] || c} />
+              <PolarRadiusAxis domain={[0, 100]} tick={AXIS_TICK} axisLine={false} angle={60} tickCount={3} />
+              <Radar name="Average score" dataKey="score" stroke={CHART.ink} fill={CHART.inkSoft} fillOpacity={0.25}
+                     isAnimationActive={!prefersReducedMotion()} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} />
+            </RadarChart>
+          </ResponsiveContainer>
+        </div>
+      ) : (
+        <>
+          <p className="text-sm text-ink-soft">A radar needs three categories. So far you have {data.length}.</p>
+          <ul className="space-y-2 text-sm">
+            {data.map((d) => (
+              <li key={d.category} className="flex justify-between gap-3"><span>{d.category}</span><span className="font-mono">{d.score}</span></li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Card>
+  );
+}
+
+export default function ReportPanel({ report, loading, working }) {
+  const [filter, setFilter] = useState("all");
+
   if (loading) {
     return (
-      <div className="rounded-2xl border border-line p-10 text-center text-ink-soft font-mono text-sm">
-        Sequencing your evidence…
+      <div aria-label="Loading your report" role="status" className="space-y-5">
+        <Skeleton className="h-12 w-80 max-w-full" />
+        <Skeleton className="h-72" />
+        <Skeleton className="h-64" />
       </div>
     );
   }
-
   if (!report || report.all_scores.length === 0) {
-    return (
-      <Card>
-        <ScoreGauge score={null} sources={EMPTY_SOURCES} />
-        <p className="mt-4 text-center text-sm text-ink-soft">Add a source to start building your score.</p>
-      </Card>
-    );
+    return <EmptyState title="Nothing to report yet" body="Add a resume, GitHub profile, LinkedIn export or certificate on your dashboard." />;
   }
 
-  const srcScores = report.source_scores || EMPTY_SOURCES;
-  const chartData = [...report.all_scores]
-    .sort((a, b) => b.score - a.score)
-    .map((s) => ({ name: skillLabel(s), score: s.score }));
+  const evidence = new Map((working?.skills || []).map((s) => [s.skill_name, s.evidence]));
+  const scores = [...report.all_scores].sort((a, b) => b.score - a.score);
+  const active = FILTERS.find((f) => f.id === filter) || FILTERS[0];
+  const shown = scores.filter(active.test);
 
   return (
     <div className="space-y-8">
-      {/* ── overall score ── */}
-      <Card className="reveal grid items-center gap-6 md:grid-cols-[1fr_auto]">
-        <ScoreGauge score={report.overall_score} tier={report.tier} sources={srcScores} />
-        <dl className="flex justify-center gap-8 md:flex-col md:gap-4">
-          {[["skills detected", report.all_scores.length], ["strengths", report.strengths.length], ["gaps", report.gaps.length]].map(([label, n]) => (
-            <div key={label} className="flex flex-col-reverse">
-              <dt className="font-mono text-xs text-ink-soft">{label}</dt>
-              <dd className="font-display text-2xl">{n}</dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
-
-      {/* ── skill chart + helix ── */}
-      <div className="grid lg:grid-cols-5 gap-8">
-        <div className="lg:col-span-3 rounded-2xl border border-line p-6">
-          <p className="font-display font-medium mb-4">Skill scores by evidence strength</p>
-          <ResponsiveContainer width="100%" height={Math.max(220, chartData.length * 34)}>
-            <BarChart accessibilityLayer={false} data={chartData} layout="vertical" margin={{ left: 8, right: 24 }}>
-              <XAxis type="number" domain={[0, 100]} tick={AXIS_TICK} stroke={CHART.line} />
-              <YAxis
-                dataKey="name"
-                type="category"
-                width={110}
-                tick={AXIS_LABEL_TICK}
-                stroke={CHART.line}
-              />
-              <Tooltip
-                formatter={(v) => [`${v.toFixed(1)} / 100`, "Score"]}
-                contentStyle={TOOLTIP_STYLE}
-              />
-              <Bar dataKey="score" fill={CHART.inkSoft} radius={[0, 6, 6, 0]} maxBarSize={18}>
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        <div className="lg:col-span-2 rounded-2xl border border-line p-6 flex flex-col items-center justify-center">
-          <p className="font-display font-medium mb-2 self-start">Evidence strand</p>
-          <Helix variant="report" skills={report.all_scores.slice(0, 10)} height={280} width={200} />
-          <p className="font-mono text-[11px] text-ink-soft mt-2">
-            <span className="text-github-text">teal rung</span> = confirmed by 2+ sources
-          </p>
-        </div>
-      </div>
-
-      {/* ── strengths + gaps ── */}
-      <div className="grid md:grid-cols-2 gap-8">
-        <div className="rounded-2xl border border-line p-6">
-          <p className="font-display font-medium mb-4">Strengths</p>
-          <ul className="space-y-2.5">
-            {report.strengths.map((s) => (
-              <li key={s.skill_name} className="flex items-center justify-between text-sm">
-                <span>{skillLabel(s)}</span>
-                <ScoreBadge score={s.score} />
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="rounded-2xl border border-line p-6">
-          <p className="font-display font-medium mb-4">Gaps to shore up</p>
-          {report.gaps.length === 0 ? (
-            <p className="text-ink-soft text-sm">No low-confidence skills — nice work.</p>
+      <section aria-label="Every skill" className="space-y-3">
+        <h2 className="font-display text-xl font-medium">Every skill and what backs it</h2>
+        <p className="text-sm text-ink-soft">
+          Two strands per skill. The first is its strongest source; the second fills in when another source agrees.
+        </p>
+        <Tabs id="skill-filter" variant="pill" label="Show" value={filter} onChange={setFilter}
+              tabs={FILTERS.map((f) => ({ id: f.id, label: `${f.label} (${scores.filter(f.test).length})` }))} />
+        <TabPanel tabsId="skill-filter" value={filter}>
+          {shown.length === 0 ? (
+            <EmptyState title="No skills here" body="Choose another filter." />
           ) : (
-            <ul className="space-y-2.5">
-              {report.gaps.map((s) => (
-                <li key={s.skill_name} className="flex items-center justify-between text-sm">
-                  <span>{skillLabel(s)}</span>
-                  <ScoreBadge score={s.score} />
-                </li>
-              ))}
+            <ul className="divide-y divide-line rounded-card border border-line bg-surface p-1">
+              {shown.map((s) => <SkillRow key={s.skill_name} skill={s} evidence={evidence.get(s.skill_name)} />)}
             </ul>
           )}
-        </div>
+        </TabPanel>
+      </section>
+
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="min-w-0 lg:col-span-3"><CategoryShape scores={scores} /></div>
+        <Card aria-label="Evidence strand" className="flex min-w-0 flex-col items-center justify-center lg:col-span-2">
+          <h2 className="mb-2 self-start font-display text-lg font-medium">Evidence strand</h2>
+          <Helix variant="report" skills={report.all_scores.slice(0, 10)} height={240} width={200} />
+          <p className="mt-2 font-mono text-[11px] text-ink-soft">
+            <span className="text-github-text">teal rung</span> = confirmed by 2+ sources
+          </p>
+        </Card>
       </div>
 
-      {/* ── roadmap ── */}
-      <div className="rounded-2xl bg-ink text-paper p-6">
-        <p className="font-display font-medium mb-4">Your roadmap</p>
+      <section aria-label="What to do next" className="rounded-card bg-ink p-6 text-paper">
+        <h2 className="mb-4 font-display text-lg font-medium">Your roadmap</h2>
         <ul className="space-y-3">
-            {report.recommendations.map((r, i) => (
-              <li
-                key={r}
-                style={{ "--reveal-delay": `${i * 80}ms` }}
-                className="fade-in text-sm text-paper/80 leading-relaxed pl-4 border-l-2 border-github"
-              >
-                {r}
-              </li>
-            ))}
+          {report.recommendations.map((r) => (
+            <li key={r} className="border-l-2 border-github pl-4 text-sm leading-relaxed">{r}</li>
+          ))}
         </ul>
-      </div>
+      </section>
     </div>
   );
 }

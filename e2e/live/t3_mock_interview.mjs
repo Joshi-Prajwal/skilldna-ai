@@ -5,7 +5,7 @@ await signUp(page, ACCOUNT_NAME);
 
 await r.step("mock setup: format, role and rules are shown", async () => {
   await go(page, "/app/mock", 1800);
-  await waitText(page, "Mock test & interview");
+  await waitText(page, "Practice");
   for (const t of ["The rules", "Two violations end the session", "Once you move on, you cannot go back."]) await waitText(page, t);
   await page.screenshot({ path: `${SHOTS}/mock-setup.png` });
 }, page);

@@ -128,7 +128,7 @@ await r.step(
       { label: "Dashboard", hash: "#/app" },
       { label: "Improve plan", hash: "#/app/plan" },
       { label: "Daily challenge", hash: "#/app/daily" },
-      { label: "Mock test", hash: "#/app/mock" },
+      { label: "Practice", hash: "#/app/mock" },
       { label: "Profile", hash: "#/app/profile" },
     ];
 

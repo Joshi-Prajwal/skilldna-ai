@@ -44,7 +44,7 @@ const landingImports = landing.flatMap((f) => [...readFileSync(join(ASSETS, f.na
 const firstLoadFiles = [...new Map([...entry, ...landing, ...files.filter((f) => landingImports.includes(f.name))].map((f) => [f.name, f])).values()];
 const landingFirstLoad = firstLoadFiles.reduce((sum, f) => sum + f.gzip, 0);
 
-const ROUTES = /^(Landing|Login|Dashboard|Plan|Daily|MockExam|Profile|Admin|DesignGuide)-.*\.js$/;
+const ROUTES = /^(Landing|Login|Dashboard|Plan|Daily|MockExam|Profile|Report|Admin|DesignGuide)-.*\.js$/;
 const routeChunks = find(ROUTES);
 const largestRoute = routeChunks.reduce((max, f) => (f.gzip > max.gzip ? f : max), { name: "-", gzip: 0 });
 // The chunk that holds Recharts, whatever the bundler named it: the one containing its CSS class names.

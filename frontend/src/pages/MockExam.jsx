@@ -367,7 +367,7 @@ export default function MockExam() {
   if (phase === "setup") {
     const roles = options?.roles || ["Backend Engineer"];
     return (
-      <Shell title="Mock test & interview" subtitle="Strict and timed. Choose a format and a role, then read the rules.">
+      <Shell title="Practice" subtitle="Strict and timed. Choose a format and a role, then read the rules.">
         <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr]">
           <div className="space-y-8">
             <section className="space-y-3">
@@ -384,7 +384,7 @@ export default function MockExam() {
                       className={`rounded-2xl border p-5 text-left transition-colors ${
                         active ? "border-helix-teal bg-helix-teal/10" : "border-line bg-surface hover:border-helix-teal/60"}`}
                     >
-                      <span className="font-mono text-[11px] uppercase tracking-widest text-helix-teal">{f.tag}</span>
+                      <span className="font-mono text-[11px] uppercase tracking-widest text-github-text">{f.tag}</span>
                       <span className="mt-2 block font-display text-lg font-medium">{f.title}</span>
                       <span className="mt-1 block text-sm text-ink-soft">{f.desc}</span>
                     </button>
@@ -433,7 +433,7 @@ export default function MockExam() {
                   <Consent checked={consents.alone} onChange={(v) => setConsents((c) => ({ ...c, alone: v }))}
                     text="I will work alone, without other people, notes, or a second device." />
                 </div>
-                {error && <p className="text-sm text-signal-coral">{error}</p>}
+                {error && <p className="text-sm text-gap-text">{error}</p>}
                 <Button variant="primary" size="lg" disabled={!consentsDone || !options} onClick={enableCamera} className="w-full">
                   Continue to camera check
                 </Button>
@@ -447,7 +447,7 @@ export default function MockExam() {
               <ol className="mt-4 space-y-3 text-sm">
                 {RULES.map((rule, i) => (
                   <li key={rule} className="flex gap-3">
-                    <span className="font-mono text-xs text-helix-teal">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-mono text-xs text-github-text">{String(i + 1).padStart(2, "0")}</span>
                     <span>{rule}</span>
                   </li>
                 ))}
@@ -465,7 +465,7 @@ export default function MockExam() {
                     <span className="font-mono text-xs text-ink-soft">{formatDate(row.started_at)}</span>
                     <span>
                       {row.kind === "test" ? "Mock test" : "Mock interview"} · {row.role}
-                      <span className={`block text-xs ${row.violation_count ? "text-signal-coral" : "text-ink-soft"}`}>
+                      <span className={`block text-xs ${row.violation_count ? "text-gap-text" : "text-ink-soft"}`}>
                         {row.violation_count ? `${row.violation_count} violation${row.violation_count === 1 ? "" : "s"}` : "No violations"} · {row.status}
                       </span>
                     </span>
@@ -486,7 +486,7 @@ export default function MockExam() {
         <div className="space-y-5">
           <video ref={videoRef} autoPlay muted playsInline className="w-full rounded-xl bg-ink aspect-video object-cover" />
           <p className="text-sm text-ink-soft">Make sure your face is visible and the room is well lit. Then start.</p>
-          {error && <p className="text-signal-coral text-sm font-mono">{error}</p>}
+          {error && <p className="text-gap-text text-sm font-mono">{error}</p>}
           <button
             type="button"
             onClick={beginExam}
@@ -514,9 +514,9 @@ export default function MockExam() {
         <div className="flex items-center justify-between px-6 md:px-10 py-4 border-b border-line bg-surface">
           <p className="font-display text-sm">{mode === "test" ? "Mock test" : "Mock interview"} · {session.role}</p>
           <div className="flex items-center gap-5">
-            <span className={`font-mono text-sm ${qLeft <= 10 ? "text-signal-coral" : ""}`}>Question: {qLeft}s</span>
+            <span className={`font-mono text-sm ${qLeft <= 10 ? "text-gap-text" : ""}`}>Question: {qLeft}s</span>
             {session.integrity?.points > 0 && (
-              <span className="font-mono text-xs text-signal-coral" role="status">
+              <span className="font-mono text-xs text-gap-text" role="status">
                 Integrity {session.integrity.points}/{session.integrity.auto_submit_at}
               </span>
             )}
@@ -568,7 +568,7 @@ export default function MockExam() {
                 />
               )}
 
-              {error && <p className="text-signal-coral text-sm font-mono mt-4">{error}</p>}
+              {error && <p className="text-gap-text text-sm font-mono mt-4">{error}</p>}
 
               <div className="flex items-center justify-between mt-8">
                 <p className="text-xs text-ink-soft">
@@ -629,7 +629,7 @@ export default function MockExam() {
           </div>
 
           {session.end_reason === "integrity" && (
-            <div role="alert" className="rounded-2xl border border-signal-coral/50 bg-signal-coral/5 p-5 text-sm text-signal-coral">
+            <div role="alert" className="rounded-2xl border border-signal-coral/50 bg-signal-coral/5 p-5 text-sm text-gap-text">
               <p className="font-display font-medium">Submitted automatically</p>
               <p className="mt-1">The test showed signals that often come with outside help, so it was submitted at once. The score covers only what was answered.</p>
             </div>
@@ -672,7 +672,7 @@ export default function MockExam() {
               <p className="text-sm text-ink-soft">No violations recorded.</p>
             )}
             {session.integrity?.is_valid === false && (
-              <p className="mt-3 text-sm font-medium text-signal-coral">Session integrity check failed.</p>
+              <p className="mt-3 text-sm font-medium text-gap-text">Session integrity check failed.</p>
             )}
           </div>
 

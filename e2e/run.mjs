@@ -146,7 +146,7 @@ try {
 
   await step("mock test: camera check, fullscreen start and a recorded violation", async () => {
     await page.goto(route("/app/mock"), { waitUntil: "networkidle0" });
-    await waitForText(page, "Mock test & interview");
+    await waitForText(page, "Proctored practice");
     const boxes = await page.$$("input[type='checkbox']");
     for (const box of boxes) await box.click();
     await clickButton(page, "Continue to camera check");

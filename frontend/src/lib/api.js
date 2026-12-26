@@ -153,6 +153,7 @@ export const api = {
   },
 
   getReport: (userId) => request(`/report/${userId}`),
+  reportExplain: (userId) => request(`/report/${userId}/explain`),
 
   mockRoles: () => cachedRoles(),
   mockStart: (kind, role) =>

@@ -142,9 +142,10 @@ describe("app header", () => {
     );
   }
 
+  // "Mock test" was renamed to "Practice" (design step 6).
   it("lists the four practice areas", () => {
     renderAt("/app");
-    for (const name of ["Dashboard", "Improve plan", "Daily challenge", "Mock test"]) {
+    for (const name of ["Dashboard", "Improve plan", "Daily challenge", "Practice"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
   });

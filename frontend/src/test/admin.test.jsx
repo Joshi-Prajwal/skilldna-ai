@@ -422,7 +422,7 @@ describe("header admin link", () => {
     expect(link.getAttribute("href")).toMatch(/\/app\/admin$/);
     expect(link).toHaveAttribute("aria-current", "page");
     const labels = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link").map((a) => a.textContent);
-    expect(labels).toEqual(["Dashboard", "Improve plan", "Daily challenge", "Mock test", "Profile", "Admin"]);
+    expect(labels).toEqual(["Dashboard", "Report", "Improve plan", "Daily challenge", "Practice", "Profile", "Admin"]);
   });
 
   it("is hidden from normal users", () => {

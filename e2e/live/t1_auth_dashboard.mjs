@@ -51,7 +51,7 @@ await r.step("sign up with valid details lands on the dashboard", async () => {
 
 await r.step("dashboard shows the practice cards and the honest note", async () => {
   await waitText(page, "Be honest with yourself");
-  for (const label of ["Open improve plan", "Open daily challenge", "Open mock test"]) await waitText(page, label);
+  for (const label of ["Open improve plan", "Open daily challenge", "Open practice"]) await waitText(page, label);
 }, page);
 
 await r.step("a matching resume is counted", async () => {
@@ -105,7 +105,7 @@ await r.step("GitHub analysis fails with a readable message when offline or unkn
 
 await r.step("the score panel and breakdown render", async () => {
   await waitText(page, "Overall SkillDNA score");
-  await waitText(page, "Score breakdown");
+  await waitText(page, "How was this score calculated?");
 }, page);
 
 await r.step("an unknown route returns to the landing page", async () => {

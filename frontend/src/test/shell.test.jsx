@@ -49,8 +49,8 @@ describe("header: narrow screens", () => {
     expect(drawer).toHaveAttribute("aria-modal", "true");
     const links = within(within(drawer).getByRole("navigation", { name: "Menu" })).getAllByRole("link");
     expect(links.map((a) => a.textContent.replace("You are here", ""))).toEqual(
-      ["Dashboard", "Improve plan", "Daily challenge", "Mock test", "Profile"]);
-    const current = links[1];
+      ["Dashboard", "Report", "Improve plan", "Daily challenge", "Practice", "Profile"]);
+    const current = links[2];
     expect(current).toHaveAttribute("aria-current", "page");
     expect(current).toHaveTextContent("You are here");
     expect(links[0]).not.toHaveAttribute("aria-current");

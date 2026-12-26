@@ -24,7 +24,7 @@ const SOURCE_ICON = {
   certificate: "certificate",
 };
 
-export default function IdentityPanel({ documents, accountName, loading }) {
+export default function IdentityPanel({ documents, accountName, loading, error, onRetry }) {
   const counted = (documents || []).filter((d) => d.status === "processed");
   const shown = (documents || []).slice(0, 8);
 
@@ -45,7 +45,12 @@ export default function IdentityPanel({ documents, accountName, loading }) {
         Only documents that carry your name are counted. A document for someone else is kept here, marked, and excluded from your score.
       </p>
 
-      {loading ? (
+      {error && !documents ? (
+        <p role="alert" className="text-sm text-gap-text">
+          Could not load your documents. {error}{" "}
+          <button type="button" onClick={onRetry} className="underline underline-offset-4">Try again</button>
+        </p>
+      ) : loading ? (
         <SkeletonLines lines={3} />
       ) : shown.length === 0 ? (
         <p className="text-sm text-ink-soft">Upload a resume, GitHub profile, LinkedIn export or certificate to start the check.</p>
@@ -59,8 +64,8 @@ export default function IdentityPanel({ documents, accountName, loading }) {
                   <Icon name={SOURCE_ICON[d.source] || "document"} className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{d.file || d.source}</p>
-                  <p className="truncate text-xs text-ink-soft">
+                  <p className="break-words text-sm font-medium">{d.file || d.source}</p>
+                  <p className="break-words text-xs text-ink-soft">
                     {d.source === "linkedin" && d.status === "name_unverified"
                       ? "LinkedIn uploads must show your name and Skills section in the same file."
                       : d.name_read ? `Name read: ${d.name_read}` : "No name read from this file"}

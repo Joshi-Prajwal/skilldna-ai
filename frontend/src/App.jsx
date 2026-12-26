@@ -15,6 +15,7 @@ const MockExam = lazy(() => import("./pages/MockExam"));
 const Plan = lazy(() => import("./pages/Plan"));
 const Daily = lazy(() => import("./pages/Daily"));
 const Profile = lazy(() => import("./pages/Profile"));
+const Report = lazy(() => import("./pages/Report"));
 const Admin = lazy(() => import("./pages/Admin"));
 // The living style guide. Not linked from anywhere: open /#/design.
 const DesignGuide = lazy(() => import("./pages/DesignGuide"));
@@ -88,6 +89,18 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/app/report"
+              element={
+                <ProtectedRoute>
+                  <Report />
+                </ProtectedRoute>
+              }
+            />
+            {/* Addresses people may type or have bookmarked. The report used to be part of /app. */}
+            <Route path="/report" element={<Navigate to="/app/report" replace />} />
+            <Route path="/app/score" element={<Navigate to="/app/report" replace />} />
+            <Route path="/app/dashboard" element={<Navigate to="/app" replace />} />
             <Route
               path="/app/admin"
               element={

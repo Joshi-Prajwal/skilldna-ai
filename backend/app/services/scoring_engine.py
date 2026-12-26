@@ -80,6 +80,52 @@ def score_evidence(rows, user_id: int | None = None) -> list[SkillResult]:
     return results
 
 
+def counted_evidence(db: Session, user_id: int) -> list[tuple]:
+    """(skill_name, category, confidence, source_type) for every skill on a counted submission."""
+    submissions = (
+        db.query(Submission)
+        .filter(Submission.user_id == user_id, Submission.status == "processed")
+        .all()
+    )
+    return [(skill.skill_name, skill.category, skill.confidence, sub.source_type)
+            for sub in submissions for skill in sub.extracted_skills]
+
+
+def explain_evidence(rows, user_id: int | None = None) -> dict:
+    """The working behind a score, step by step, from the same functions that produce it.
+
+    Step 1: each skill is noisy-OR over its evidence confidences.
+    Step 2: each source earns (average score of the skills it backs) x (its weight) / 100.
+    The overall score is the sum of the four sources. Reads only.
+    """
+    rows = list(rows)
+    scores = score_evidence(rows, user_id=user_id)
+    evidence: dict[str, list[dict]] = defaultdict(list)
+    for skill_name, _category, confidence, source_type in rows:
+        evidence[skill_name].append({"source": source_type, "confidence": confidence})
+    points = _source_scores(scores)
+
+    sources = []
+    for key in SOURCE_KEYS:
+        backed = [s.score for s in scores if key in (s.sources or [])]
+        sources.append({
+            "source": key,
+            "weight": SOURCE_WEIGHTS[key],
+            "skill_count": len(backed),
+            "average_score": round(sum(backed) / len(backed), 2) if backed else 0.0,
+            "points": points[key],
+        })
+    return {
+        "overall_score": overall_score(scores),
+        "sources": sources,
+        "skills": [
+            {"skill_name": s.skill_name, "display_name": s.display_name, "score": s.score,
+             "evidence": evidence[s.skill_name]}
+            for s in sorted(scores, key=lambda s: s.score, reverse=True)
+        ],
+    }
+
+
 def compute_scores_for_user(db: Session, user_id: int) -> list[SkillResult]:
     """Read this user's counted evidence and score it. Reads only.
 
@@ -89,14 +135,7 @@ def compute_scores_for_user(db: Session, user_id: int) -> list[SkillResult]:
     the table grew on every plan, profile or daily view. Now nothing touches the session.
     The skill_scores table is no longer written or read by the app.
     """
-    submissions = (
-        db.query(Submission)
-        .filter(Submission.user_id == user_id, Submission.status == "processed")
-        .all()
-    )
-    rows = [(skill.skill_name, skill.category, skill.confidence, sub.source_type)
-            for sub in submissions for skill in sub.extracted_skills]
-    return score_evidence(rows, user_id=user_id)
+    return score_evidence(counted_evidence(db, user_id), user_id=user_id)
 
 
 def overall_score(scores: list) -> float:

@@ -6,7 +6,7 @@ import Icon from "../ui/Icon";
  * One practice module on the dashboard. The same structure for every module: an icon and a
  * title, a headline number, the latest history, and one action at the foot of the card.
  */
-export default function FeatureCard({ title, description, stat, statLabel, items, emptyText, to, cta, loading, icon, status }) {
+export default function FeatureCard({ title, description, stat, statLabel, items, emptyText, to, cta, loading, icon, status, error, onRetry }) {
   return (
     <article className="flex flex-col rounded-2xl border border-line bg-surface transition-shadow duration-300 hover:shadow-[0_16px_40px_-24px_rgba(13,17,23,0.4)]">
       <div className="flex items-start justify-between gap-3 p-6 pb-5">
@@ -17,7 +17,7 @@ export default function FeatureCard({ title, description, stat, statLabel, items
             </span>
           )}
           <div className="min-w-0">
-            <p className="font-display text-lg font-medium">{title}</p>
+            <h3 className="font-display text-lg font-medium">{title}</h3>
             <p className="mt-1 text-sm leading-relaxed text-ink-soft">{description}</p>
           </div>
         </div>
@@ -35,7 +35,12 @@ export default function FeatureCard({ title, description, stat, statLabel, items
 
       <div className="flex-1 px-6 py-4">
         <p className="mb-2 font-mono text-[11px] uppercase tracking-widest text-ink-soft">Recent history</p>
-        {loading ? (
+        {error ? (
+          <p role="alert" className="text-sm text-gap-text">
+            {error}{" "}
+            <button type="button" onClick={onRetry} className="underline underline-offset-4">Try again</button>
+          </p>
+        ) : loading ? (
           <SkeletonLines lines={3} />
         ) : items.length === 0 ? (
           <p className="text-sm text-ink-soft">{emptyText}</p>

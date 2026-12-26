@@ -32,7 +32,7 @@ export default function Tabs({ tabs, value, onChange, label, variant = "underlin
     ? "inline-flex max-w-full gap-1 overflow-x-auto rounded-pill border border-line bg-surface p-1"
     : "flex gap-1 overflow-x-auto border-b border-line";
   const tab = (selected) => variant === "pill"
-    ? `rounded-pill px-4 py-1.5 ${selected ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"}`
+    ? `rounded-pill px-2 py-1.5 sm:px-4 ${selected ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"}`
     : `-mb-px border-b-2 px-4 py-2.5 ${selected ? "border-ink text-ink" : "border-transparent text-ink-soft hover:text-ink"}`;
 
   return (
