@@ -23,6 +23,11 @@ COPY . .
 ENV DATABASE_URL=sqlite:////app/data/skilldna.db
 RUN mkdir -p /app/data /app/uploads
 
+# Run as an ordinary user. It owns only what the app writes to. A named volume created by an
+# earlier image belongs to root: fix it with `docker compose run --user root backend chown -R app /app/uploads`.
+RUN useradd --system --uid 10001 --no-create-home app && chown app /app/data /app/uploads
+USER app
+
 EXPOSE 8000
 # Wait for the database, apply the Alembic migrations (`alembic upgrade head`, plus adoption
 # of a pre-Alembic database), then start the server. If the migration fails the container

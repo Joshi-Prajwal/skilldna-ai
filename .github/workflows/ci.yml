@@ -95,3 +95,21 @@ jobs:
         env:
           # empty unless the repository variable is set; the build works either way
           VITE_API_URL: ${{ vars.VITE_API_URL }}
+
+  docker:
+    # Builds both images, then starts the backend and asks it whether it is healthy.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the backend image
+        run: docker build -t skilldna-backend ./backend
+      - name: Start it and check /health
+        run: |
+          docker run -d --name api -p 8000:8000 -e DEMO_MODE=1 skilldna-backend
+          for i in $(seq 30); do curl -sf http://localhost:8000/health && break; sleep 2; done
+          curl -sf http://localhost:8000/health
+          test "$(docker exec api id -u)" != "0"
+          docker logs api | tail -20
+      - name: Build the frontend image
+        run: docker build -t skilldna-frontend ./frontend
+
