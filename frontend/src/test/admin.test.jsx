@@ -106,6 +106,12 @@ beforeEach(() => {
   api.adminDeleteUser.mockResolvedValue({});
 });
 
+// The row actions sit behind a menu: open the person's menu, then pick the action.
+async function choose(person, action) {
+  fireEvent.click(await screen.findByRole("button", { name: `Actions for ${person}` }));
+  fireEvent.click(screen.getByRole("menuitem", { name: action }));
+}
+
 function openTab(name) {
   fireEvent.click(screen.getByRole("tab", { name }));
 }
@@ -179,8 +185,9 @@ describe("admin page: users tab", () => {
     expect(within(rows[1]).getByText("active")).toBeInTheDocument();
     expect(within(rows[1]).getByText("3")).toBeInTheDocument();
     expect(within(rows[2]).getByText("disabled")).toBeInTheDocument();
-    expect(within(rows[2]).getByRole("button", { name: "Enable Dee Disabled" })).toBeInTheDocument();
-    expect(within(rows[2]).getByRole("button", { name: "Remove admin from Dee Disabled" })).toBeInTheDocument();
+    fireEvent.click(within(rows[2]).getByRole("button", { name: "Actions for Dee Disabled" }));
+    expect(screen.getByRole("menuitem", { name: "Enable Dee Disabled" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Remove admin from Dee Disabled" })).toBeInTheDocument();
   });
 
   it("does not let an admin act on their own account", async () => {
@@ -190,12 +197,15 @@ describe("admin page: users tab", () => {
     expect(within(own).getByText("(you)")).toBeInTheDocument();
     for (const button of within(own).getAllByRole("button")) expect(button).toBeDisabled();
     expect(within(own).getByText("You cannot change your own account here.")).toBeInTheDocument();
-    expect(within(table).getByRole("button", { name: "Disable Uma User" })).toBeEnabled();
+    fireEvent.click(within(own).getByRole("button", { name: "Actions for Ada Admin" }));
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    fireEvent.click(within(table).getByRole("button", { name: "Actions for Uma User" }));
+    expect(screen.getByRole("menuitem", { name: "Disable Uma User" })).toBeEnabled();
   });
 
   it("disables a user, says so, and reloads the list and the numbers", async () => {
     renderAdmin();
-    fireEvent.click(await screen.findByRole("button", { name: "Disable Uma User" }));
+    await choose("Uma User", "Disable Uma User");
     await waitFor(() => expect(api.adminUpdateUser).toHaveBeenCalledWith(2, { is_active: false }));
     expect(await screen.findByText("Uma User was disabled.")).toBeInTheDocument();
     await waitFor(() => expect(api.adminUsers).toHaveBeenCalledTimes(2));
@@ -204,25 +214,26 @@ describe("admin page: users tab", () => {
 
   it("promotes a user and demotes an admin", async () => {
     renderAdmin();
-    fireEvent.click(await screen.findByRole("button", { name: "Make admin Uma User" }));
+    await choose("Uma User", "Make admin Uma User");
     await waitFor(() => expect(api.adminUpdateUser).toHaveBeenCalledWith(2, { role: "admin" }));
     expect(await screen.findByText("Uma User is now an admin.")).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "Remove admin from Dee Disabled" }));
+    await choose("Dee Disabled", "Remove admin from Dee Disabled");
     await waitFor(() => expect(api.adminUpdateUser).toHaveBeenCalledWith(3, { role: "user" }));
   });
 
   it("asks before deleting, and can be cancelled", async () => {
     renderAdmin();
-    fireEvent.click(await screen.findByRole("button", { name: "Delete Uma User" }));
-    const confirm = screen.getByRole("group", { name: "Confirm deleting Uma User" });
+    await choose("Uma User", "Delete Uma User");
+    const confirm = screen.getByRole("dialog", { name: "Delete Uma User?" });
+    expect(within(confirm).getByRole("button", { name: "Cancel" })).toHaveFocus();
     expect(within(confirm).getByText(/This cannot be undone/)).toBeInTheDocument();
     expect(api.adminDeleteUser).not.toHaveBeenCalled();
 
     fireEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("group", { name: "Confirm deleting Uma User" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(api.adminDeleteUser).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete Uma User" }));
+    await choose("Uma User", "Delete Uma User");
     fireEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
     await waitFor(() => expect(api.adminDeleteUser).toHaveBeenCalledWith(2));
     expect(await screen.findByText("Uma User was deleted.")).toBeInTheDocument();
@@ -231,7 +242,7 @@ describe("admin page: users tab", () => {
   it("shows the server's reason when a change is refused", async () => {
     api.adminUpdateUser.mockRejectedValueOnce(new Error("This is the last active admin. Make someone else an admin first."));
     renderAdmin();
-    fireEvent.click(await screen.findByRole("button", { name: "Remove admin from Dee Disabled" }));
+    await choose("Dee Disabled", "Remove admin from Dee Disabled");
     expect(await screen.findByText("This is the last active admin. Make someone else an admin first.")).toBeInTheDocument();
     expect(api.adminUsers).toHaveBeenCalledTimes(1);
   });
@@ -281,6 +292,33 @@ describe("admin page: users tab", () => {
     expect(screen.getByText("Server unavailable")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("table", { name: "Users" })).toBeInTheDocument();
+  });
+});
+
+describe("admin page: row menu and sorting", () => {
+  it("works from the keyboard and returns focus to its button", async () => {
+    renderAdmin();
+    const button = await screen.findByRole("button", { name: "Actions for Uma User" });
+    fireEvent.click(button);
+    const [first, second, last] = screen.getAllByRole("menuitem");
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    expect(second).toHaveFocus();
+    fireEvent.keyDown(second, { key: "End" });
+    expect(last).toHaveFocus();
+    fireEvent.keyDown(last, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+    expect(api.adminUpdateUser).not.toHaveBeenCalled();
+  });
+
+  it("sorts by a column heading and flips on a second press", async () => {
+    renderAdmin();
+    const table = await screen.findByRole("table", { name: "Users" });
+    fireEvent.click(within(table).getByRole("button", { name: "Email" }));
+    await waitFor(() => expect(api.adminUsers).toHaveBeenLastCalledWith({ search: "", sort: "email", order: "asc", page: 1 }));
+    fireEvent.click(within(await screen.findByRole("table", { name: "Users" })).getByRole("button", { name: "Email" }));
+    await waitFor(() => expect(api.adminUsers).toHaveBeenLastCalledWith({ search: "", sort: "email", order: "desc", page: 1 }));
   });
 });
 

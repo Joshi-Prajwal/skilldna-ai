@@ -273,7 +273,7 @@ body {
 /* DataTable: a table on wide screens, one card per row on narrow ones. */
 .data-table tbody tr { border-bottom: 1px solid var(--color-line); }
 .data-table tbody tr:last-child { border-bottom: 0; }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .data-table, .data-table tbody { display: block; }
   .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .data-table tbody tr {

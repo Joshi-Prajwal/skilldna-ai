@@ -317,7 +317,7 @@ export default function DesignGuide() {
           <DataTable
             label="Sample users" columns={columns} rows={tableState === "empty" ? [] : people}
             loading={tableState === "loading"} error={tableState === "error" ? "The server did not answer." : undefined} onRetry={() => setTableState("rows")}
-            sort={sort} onSort={(key) => setSort((s) => ({ key, order: s.key === key && s.order === "asc" ? "desc" : "asc" }))}
+            sort={sort} onSort={(key, order) => setSort((s) => ({ key, order: order || (s.key === key && s.order === "asc" ? "desc" : "asc") }))}
             empty={{ title: "No users found", body: "Try a different name or email." }} skeletonRows={3}
           />
         </Section>

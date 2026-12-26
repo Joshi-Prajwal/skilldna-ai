@@ -12,8 +12,8 @@ import { formatDate, formatShortDay } from "../lib/dates";
  * admins who open it. Colours come from the theme tokens, so both themes work. Each chart has
  * a one-line text summary for screen readers.
  */
-const TEAL = CHART.teal;
-const VIOLET = CHART.violet;
+// Neutral on purpose: the teal, violet, blue and amber elsewhere each mean an evidence source.
+const SERIES = CHART.inkSoft;
 const LINE = CHART.line;
 const TICK = AXIS_TICK;
 const TOOLTIP = { contentStyle: TOOLTIP_STYLE };
@@ -40,7 +40,7 @@ export default function AdminCharts({ stats }) {
                 <XAxis dataKey="label" tick={TICK} stroke={LINE} interval={4} />
                 <YAxis allowDecimals={false} tick={TICK} stroke={LINE} />
                 <Tooltip {...TOOLTIP} labelFormatter={(_, items) => formatDate(items?.[0]?.payload?.date, "")} />
-                <Line type="monotone" dataKey="count" name="New users" stroke={TEAL} strokeWidth={2}
+                <Line type="monotone" dataKey="count" name="New users" stroke={SERIES} strokeWidth={2}
                       dot={false} isAnimationActive={animate} />
               </LineChart>
             </ResponsiveContainer>
@@ -62,7 +62,7 @@ export default function AdminCharts({ stats }) {
                 <XAxis dataKey="range" tick={TICK} stroke={LINE} />
                 <YAxis allowDecimals={false} tick={TICK} stroke={LINE} />
                 <Tooltip {...TOOLTIP} labelFormatter={(_, items) => items?.[0]?.payload?.label || ""} />
-                <Bar dataKey="count" name="Users" fill={VIOLET} radius={[4, 4, 0, 0]} isAnimationActive={animate} />
+                <Bar dataKey="count" name="Users" fill={SERIES} radius={[4, 4, 0, 0]} isAnimationActive={animate} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -81,9 +81,9 @@ export default function AdminCharts({ stats }) {
               <BarChart accessibilityLayer={false} data={skills} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>
                 <CartesianGrid stroke={LINE} strokeDasharray="3 3" horizontal={false} />
                 <XAxis type="number" allowDecimals={false} tick={TICK} stroke={LINE} />
-                <YAxis type="category" dataKey="skill" width={110} tick={TICK} stroke={LINE} />
+                <YAxis type="category" dataKey="skill" width={130} interval={0} tick={TICK} stroke={LINE} />
                 <Tooltip {...TOOLTIP} />
-                <Bar dataKey="users" name="Users" fill={TEAL} radius={[0, 4, 4, 0]} isAnimationActive={animate} />
+                <Bar dataKey="users" name="Users" fill={SERIES} radius={[0, 4, 4, 0]} isAnimationActive={animate} />
               </BarChart>
             </ResponsiveContainer>
           </div>

@@ -360,7 +360,7 @@ describe("DataTable", () => {
     expect(cells.map((c) => c.textContent)).toEqual(["Asha", "admin", "4 files"]);
     expect(cells.map((c) => c.dataset.label)).toEqual(["User", "Role", "Documents"]);
     expect(cells[0]).toHaveAttribute("data-primary");
-    expect(css).toMatch(/@media \(max-width: 767px\)[\s\S]*\.data-table td::before\s*\{\s*content:\s*attr\(data-label\)/);
+    expect(css).toMatch(/@media \(max-width: 1023px\)[\s\S]*\.data-table td::before\s*\{\s*content:\s*attr\(data-label\)/);
   });
 
   it("sortable headers are buttons that report the sort direction", () => {

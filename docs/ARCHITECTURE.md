@@ -96,7 +96,8 @@ Rules:
 | `SourceCard`, `SourceChip` | One evidence source, in its own colour: the card with the round "+" button, and the chip beside a skill | states `empty`, `loading`, `counted`, `not_counted`, `replaced`, `error` |
 | `Tabs`, `Accordion`, `Stepper` | Navigation inside a page, with the standard keyboard patterns | tabs `underline`, `pill` |
 | `Modal`, `Drawer` (`Dialog.jsx`) | Dialogs with a focus trap, Escape to close, and focus returned to the opener | drawer `right` (bottom sheet on a phone), `left` |
-| `DataTable` | Lists of records; rows become cards on narrow screens | loading, empty, error, sortable columns |
+| `DataTable` | Lists of records; rows become cards below 1024 px | loading, empty, error, sortable columns (a list of choices on cards) |
+| `Menu` | The actions on one row of a table, with the menu keyboard pattern | danger item |
 | `TextField`, `PasswordField`, `SelectField`, `TextArea`, `Checkbox` (`Field.jsx`) | Form fields with a visible label, hint and written error | loading, disabled, error |
 | `ProgressRing`, `ScoreGauge` | Progress, and the score split into one segment per source | loading, empty |
 | `Tooltip`, `Spinner` | Extra help on hover and focus; a loading mark | — |
@@ -130,7 +131,8 @@ Every primitive and state is shown at `/#/design` (`pages/DesignGuide.jsx`), in 
 
 Key decisions:
 - **Identity:** every document is checked against the account name before it can count. A mismatch is stored with its own status (`name_mismatch`, `name_unverified`) and is excluded from scoring.
-- **Scoring:** only submissions with status `processed` contribute. Reports are computed on read and never written.
+- **Scoring:** only submissions with status `processed` contribute. Reports are computed on read and never written. `GET /report/{id}/explain` returns the same user's working (each skill's confidences and each source's points) from the same functions, for the "How was this score calculated?" drawer.
+- **Pages:** the dashboard is `/app`, the report `/app/report` (`/report` and `/app/score` redirect to it), the first-time set-up `/app/onboarding`. Whether the set-up has been seen is remembered per browser (`lib/onboarding.js`).
 - **Batches:** a multi-file upload gives each file its own result. One bad file does not stop the others.
 - **Accounts:** Gmail only. Dotted and undotted forms of an address map to the same mailbox (`email_canonical`).
 - **Passwords:** PBKDF2-SHA256 with a per-user salt. The rules are enforced at sign-up and mirrored in the form for live feedback.
