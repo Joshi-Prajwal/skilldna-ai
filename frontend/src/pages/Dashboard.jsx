@@ -5,7 +5,6 @@ import { useAuth } from "../context/useAuth";
 import UploadCard from "../components/UploadCard";
 import ReportPanel from "../components/ReportPanel";
 import IdentityPanel from "../components/IdentityPanel";
-import Icon from "../ui/Icon";
 import FeatureCard from "../components/FeatureCard";
 import AmbientBackground from "../components/AmbientBackground";
 import { useGsap } from "../lib/motion";
@@ -76,21 +75,21 @@ export default function Dashboard() {
     when: formatDate(row.day),
     label: row.role,
     value: `${Math.round(row.progress_percent)}%`,
-    tone: "text-helix-teal",
+    tone: "text-github-text",
   }));
   const dailyItems = (practice.daily?.days || []).map((d) => ({
     key: `${d.day}-${d.skill}`,
     when: formatDate(d.day),
     label: d.skill,
     value: d.correct ? `+${d.points}` : "missed",
-    tone: d.correct ? "text-helix-teal" : "text-signal-coral",
+    tone: d.correct ? "text-github-text" : "text-gap-text",
   }));
   const mockItems = practice.mock.map((m) => ({
     key: String(m.id),
     when: formatDate(m.started_at),
     label: `${m.kind === "test" ? "Test" : "Interview"} · ${m.role}`,
     value: m.score != null ? `${Math.round(m.score)}/100` : m.status,
-    tone: m.violation_count ? "text-signal-coral" : "text-ink",
+    tone: m.violation_count ? "text-gap-text" : "text-ink",
   }));
 
   return (
@@ -99,7 +98,7 @@ export default function Dashboard() {
       <AppHeader />
 
       {reportError && (
-        <div className="bg-signal-coral-soft border-b border-signal-coral/30">
+        <div className="bg-gap-soft border-b border-gap/30">
           <div className="max-w-6xl mx-auto px-6 md:px-10 py-3 flex flex-wrap items-center justify-between gap-3 font-mono text-xs text-ink" role="alert">
             <p>
               {apiOffline
@@ -119,7 +118,7 @@ export default function Dashboard() {
 
       <main className="relative z-10 max-w-6xl mx-auto px-6 md:px-10 py-10">
         <div data-dash-header className="mb-8">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-helix-teal mb-1.5">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-github-text mb-1.5">
             {formatLongDate()}
           </p>
           <h1 className="font-display text-2xl md:text-3xl font-medium tracking-tight">
@@ -128,8 +127,8 @@ export default function Dashboard() {
         </div>
 
         {practice.motto && (
-          <div className="mb-8 rounded-2xl border border-helix-teal/40 bg-helix-teal/5 px-6 py-4">
-            <p className="font-mono text-[11px] uppercase tracking-widest text-helix-teal">Be honest with yourself</p>
+          <div className="mb-8 rounded-2xl border border-github/40 bg-github-soft px-6 py-4">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-github-text">Be honest with yourself</p>
             <p className="mt-1 font-display text-lg">{practice.motto}</p>
           </div>
         )}
@@ -172,14 +171,13 @@ export default function Dashboard() {
           />
         </section>
 
-        <div className="grid lg:grid-cols-[320px_1fr] gap-10">
-          <div className="space-y-4">
-            <p className="font-mono text-xs uppercase tracking-widest text-ink-soft mb-1">
-              Add evidence
-            </p>
+        <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-10">
+          <div className="min-w-0 space-y-4">
+            <h2 className="font-mono text-xs uppercase tracking-widest text-ink-soft mb-1">Add evidence</h2>
             <div data-dash-card>
                 <UploadCard
-                icon={<Icon name="document" className="h-5 w-5" />}
+                source="resume"
+                points={report?.source_scores?.resume || 0}
                 title="Resume"
                 description="PDF only. We extract every skill mentioned."
                 accept="application/pdf"
@@ -193,11 +191,12 @@ export default function Dashboard() {
           </div>
             <div data-dash-card>
                 <UploadCard
-                icon={<Icon name="code" className="h-5 w-5" />}
+                source="github"
+                points={report?.source_scores?.github || 0}
                 title="GitHub"
                 description="Your public repos, analyzed by language usage."
                 mode="text"
-                textPlaceholder="username or profile URL"
+                textPlaceholder="username or URL"
                 buttonLabel="Analyze"
                 onSubmit={async (username) => {
                   const r = await api.analyzeGithub(user.id, username);
@@ -208,7 +207,8 @@ export default function Dashboard() {
           </div>
             <div data-dash-card>
                 <UploadCard
-                icon={<Icon name="link" className="h-5 w-5" />}
+                source="linkedin"
+                points={report?.source_scores?.linkedin || 0}
                 title="LinkedIn skills"
                 description="Upload your LinkedIn profile PDF, or a screenshot showing both your name and Skills section. Skills-only screenshots can't be verified."
                 accept="image/png,image/jpeg,image/webp,application/pdf"
@@ -222,7 +222,8 @@ export default function Dashboard() {
           </div>
             <div data-dash-card>
                 <UploadCard
-                icon={<Icon name="certificate" className="h-5 w-5" />}
+                source="certificate"
+                points={report?.source_scores?.certificate || 0}
                 title="Certificates"
                 description="Course completions, certifications — images or PDFs. Select several at once."
                 accept="image/png,image/jpeg,image/webp,application/pdf"
@@ -237,7 +238,7 @@ export default function Dashboard() {
           </div>
           </div>
 
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <IdentityPanel documents={practice.documents} accountName={user?.name} loading={practice.loading} />
           <div data-dash-report>
             <p className="font-mono text-xs uppercase tracking-widest text-ink-soft mb-4">

@@ -1,14 +1,37 @@
 import { useRef, useState } from "react";
+import SourceCard from "../ui/SourceCard";
+import Button from "../ui/Button";
+import Icon from "../ui/Icon";
+import { sourceMeta } from "../lib/sources";
 
-const STATUS_STYLES = {
-  idle: "border-line",
-  loading: "border-helix-teal",
-  done: "border-helix-teal bg-helix-teal-soft/40",
-  error: "border-signal-coral bg-signal-coral-soft/40",
-};
+/*
+ * One evidence source that can be added: a SourceCard wired to a file picker or a text field.
+ * The card shows the points this source earns; the message under it says what happened to the
+ * last upload, including why something was not counted.
+ */
+const NOT_COUNTED = new Set(["name_mismatch", "name_unverified"]);
+
+// Only a processed file counts. Name mismatches and unreadable files are reported with the reason.
+function summarizeOne(result) {
+  const name = result?.original_filename || "file";
+  if (result?.status === "processed") {
+    const count = result?.extracted_skills?.length ?? 0;
+    return { name, ok: true, status: "processed", text: `Found ${count} skill${count === 1 ? "" : "s"}.` };
+  }
+  const reasons = {
+    name_mismatch: "Name does not match your account, so it was not counted.",
+    name_unverified: "No name found on this file, so it was not counted.",
+  };
+  return {
+    name,
+    ok: false,
+    status: result?.status,
+    text: result?.error_message || reasons[result?.status] || "Couldn't process this file.",
+  };
+}
 
 export default function UploadCard({
-  icon,
+  source = "resume",
   title,
   description,
   accept,
@@ -16,30 +39,18 @@ export default function UploadCard({
   onSubmit, // file mode: (file) => Promise<SubmissionOut>. multiFile mode: (files[]) => Promise<SubmissionOut[]>
   mode = "file", // "file" | "text" | "multiFile"
   textPlaceholder,
+  points = 0,
 }) {
-  const [status, setStatus] = useState("idle");
+  const [status, setStatus] = useState("idle"); // idle | loading | done | error | not_counted
   const [fileResults, setFileResults] = useState([]);
   const [message, setMessage] = useState(null);
   const [textValue, setTextValue] = useState("");
   const inputRef = useRef(null);
+  const meta = sourceMeta(source);
 
-  // Only a processed file counts. Name mismatches and unreadable files are reported with the reason.
-  const summarizeOne = (result) => {
-    const name = result?.original_filename || "file";
-    if (result?.status === "processed") {
-      const count = result?.extracted_skills?.length ?? 0;
-      return { name, ok: true, text: `Found ${count} skill${count === 1 ? "" : "s"}.` };
-    }
-    const reasons = {
-      name_mismatch: "Name does not match your account, so it was not counted.",
-      name_unverified: "No name found on this file, so it was not counted.",
-    };
-    return {
-      name,
-      ok: false,
-      text: result?.error_message || reasons[result?.status] || "Couldn't process this file.",
-      detail: result?.error_message,
-    };
+  const finish = (ok, resultStatus, text) => {
+    setStatus(ok ? "done" : NOT_COUNTED.has(resultStatus) ? "not_counted" : "error");
+    setMessage(text);
   };
 
   const handleFile = async (file) => {
@@ -47,13 +58,10 @@ export default function UploadCard({
     setStatus("loading");
     setMessage(null);
     try {
-      const result = await onSubmit(file);
-      const summary = summarizeOne(result);
-      setStatus(summary.ok ? "done" : "error");
-      setMessage(summary.text);
+      const summary = summarizeOne(await onSubmit(file));
+      finish(summary.ok, summary.status, summary.text);
     } catch (e) {
-      setStatus("error");
-      setMessage(e.message || "Something went wrong.");
+      finish(false, null, e.message || "Something went wrong.");
     }
   };
 
@@ -67,136 +75,92 @@ export default function UploadCard({
       const results = await onSubmit(files);
       const summaries = results.map(summarizeOne);
       setFileResults(summaries);
-      const failedCount = summaries.filter((s) => !s.ok).length;
-      const totalSkills = results.reduce((sum, r) => sum + (r?.extracted_skills?.length ?? 0), 0);
-
-      if (failedCount === 0) {
-        setStatus("done");
-        setMessage(
-          `Processed ${files.length} file${files.length === 1 ? "" : "s"} — found ${totalSkills} skill${totalSkills === 1 ? "" : "s"} total.`
-        );
-      } else if (failedCount === files.length) {
-        setStatus("error");
-        setMessage(summaries[0]?.text || "None of these could be processed.");
-      } else {
-        setStatus("done");
-        setMessage(
-          `Processed ${files.length - failedCount}/${files.length} files (${failedCount} failed) — found ${totalSkills} skill${totalSkills === 1 ? "" : "s"} total.`
-        );
-      }
+      const failed = summaries.filter((s) => !s.ok).length;
+      const skills = results.reduce((sum, r) => sum + (r?.extracted_skills?.length ?? 0), 0);
+      const found = `found ${skills} skill${skills === 1 ? "" : "s"} total.`;
+      if (failed === 0) finish(true, null, `Processed ${files.length} file${files.length === 1 ? "" : "s"} — ${found}`);
+      else if (failed === files.length) finish(false, summaries[0]?.status, summaries[0]?.text || "None of these could be processed.");
+      else finish(true, null, `Processed ${files.length - failed}/${files.length} files (${failed} failed) — ${found}`);
     } catch (e) {
-      setStatus("error");
-      setMessage(e.message || "Something went wrong.");
+      finish(false, null, e.message || "Something went wrong.");
     }
   };
 
-  const handleTextSubmit = async () => {
-    if (!textValue.trim()) return;
-    await handleFile(textValue.trim());
+  const submitText = () => {
+    if (textValue.trim()) handleFile(textValue.trim());
   };
 
+  const busy = status === "loading";
+  const state = busy ? "loading"
+    : status === "error" ? "error"
+    : status === "not_counted" ? "not_counted"
+    : points > 0 ? "counted" : "empty";
+  const picks = mode !== "text";
+
   return (
-    <div
-      className={`rounded-2xl border p-5 transition-colors duration-300 bg-paper ${STATUS_STYLES[status]}`}
+    <SourceCard
+      source={source}
+      state={state}
+      title={title}
+      description={description}
+      detail={message}
+      points={points}
+      onAdd={picks ? () => inputRef.current?.click() : undefined}
+      addLabel={buttonLabel}
     >
-      <div className="flex items-start gap-3 mb-3">
-        <span className="text-xl leading-none mt-0.5">{icon}</span>
-        <div>
-          <h3 className="font-display font-medium text-base">{title}</h3>
-          <p className="text-ink-soft text-sm leading-snug">{description}</p>
-        </div>
-      </div>
-
-      {mode === "file" && (
-        <>
-          <input
-            ref={inputRef}
-            type="file"
-            accept={accept}
-            className="hidden"
-            onChange={(e) => {
-              const picked = e.target.files?.[0];
-              e.target.value = ""; // so picking the same file again still fires a change and gets its answer
-              handleFile(picked);
-            }}
-          />
-          <button
-            onClick={() => inputRef.current?.click()}
-            disabled={status === "loading"}
-            className="w-full font-display text-sm font-medium py-2.5 rounded-full bg-ink text-paper hover:bg-helix-teal transition-colors duration-300 disabled:opacity-50"
-          >
-            {status === "loading" ? "Reading…" : buttonLabel}
-          </button>
-        </>
-      )}
-
-      {mode === "multiFile" && (
-        <>
-          <input
-            ref={inputRef}
-            type="file"
-            accept={accept}
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              const picked = e.target.files;
-              handleMultiFile(picked);
-              e.target.value = ""; // so choosing the same files again still triggers a scan
-            }}
-          />
-          <button
-            onClick={() => inputRef.current?.click()}
-            disabled={status === "loading"}
-            className="w-full font-display text-sm font-medium py-2.5 rounded-full bg-ink text-paper hover:bg-helix-teal transition-colors duration-300 disabled:opacity-50"
-          >
-            {status === "loading" ? "Reading…" : buttonLabel}
-          </button>
-          <p className="mt-1.5 text-[11px] text-ink-soft font-mono">You can select more than one file</p>
-          {fileResults.length > 0 && (
-            <ul className="mt-3 space-y-1.5 text-xs" aria-label="Results per file">
-              {fileResults.map((r, i) => (
-                <li key={`${r.name}-${i}`} className="flex gap-2">
-                  <span className={r.ok ? "text-helix-teal" : "text-signal-coral"} aria-hidden="true">{r.ok ? "✓" : "✕"}</span>
-                  <span>
-                    <span className="font-medium">{r.name}</span>
-                    <span className="text-ink-soft"> — {r.text}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+      {picks && (
+        <input
+          ref={inputRef}
+          type="file"
+          accept={accept}
+          multiple={mode === "multiFile"}
+          className="hidden"
+          aria-label={`${title} file`}
+          onChange={(e) => {
+            if (mode === "multiFile") {
+              handleMultiFile(e.target.files);
+            } else {
+              handleFile(e.target.files?.[0]);
+            }
+            e.target.value = ""; // so picking the same file again still fires a change
+          }}
+        />
       )}
 
       {mode === "text" && (
         <div className="flex min-w-0 items-center gap-2">
           <input
             type="text"
+            aria-label={`${title} username or profile URL`}
             value={textValue}
             onChange={(e) => setTextValue(e.target.value)}
             placeholder={textPlaceholder}
-            onKeyDown={(e) => e.key === "Enter" && handleTextSubmit()}
-            className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2 text-sm font-mono focus:outline-none focus:border-helix-teal"
+            onKeyDown={(e) => e.key === "Enter" && submitText()}
+            className="h-11 min-w-0 flex-1 rounded-pill border border-line bg-surface px-4 font-mono text-sm text-ink"
           />
-          <button
-            onClick={handleTextSubmit}
-            disabled={status === "loading"}
-            className="font-display text-sm font-medium px-4 py-2 rounded-full bg-ink text-paper hover:bg-helix-teal transition-colors duration-300 disabled:opacity-50 whitespace-nowrap"
-          >
-            {status === "loading" ? "…" : buttonLabel}
-          </button>
+          <Button onClick={submitText} disabled={busy} className="whitespace-nowrap">
+            {busy ? "Reading…" : buttonLabel}
+          </Button>
         </div>
       )}
 
-      {message && (
-        <p
-          className={`mt-2.5 text-xs font-mono ${
-            status === "error" ? "text-signal-coral" : "text-helix-teal"
-          }`}
-        >
-          {message}
-        </p>
+      {mode === "multiFile" && (
+        <p className="font-mono text-[11px] text-ink-soft">You can select more than one file</p>
       )}
-    </div>
+
+      {fileResults.length > 0 && (
+        <ul className="space-y-1.5 text-xs" aria-label="Results per file">
+          {fileResults.map((r, i) => (
+            <li key={`${r.name}-${i}`} className="flex gap-2">
+              <Icon name={r.ok ? "check" : "close"} className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${r.ok ? meta.text : "text-gap-text"}`} />
+              <span className="min-w-0 break-words">
+                <span className="font-medium text-ink">{r.name}</span>
+                <span className="text-ink-soft"> — {r.ok ? "" : "Not counted. "}{r.text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SourceCard>
   );
 }

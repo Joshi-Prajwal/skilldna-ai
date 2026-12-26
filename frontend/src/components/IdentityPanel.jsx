@@ -8,12 +8,12 @@ import { SkeletonLines } from "../ui/Skeleton";
  * The rule is stated plainly: only documents that match the account holder are counted.
  */
 const STATUS = {
-  processed: { label: "Counted", tone: "teal" },
-  name_mismatch: { label: "Different name", tone: "coral" },
-  name_unverified: { label: "No name found", tone: "violet" },
+  processed: { label: "Counted", tone: "github" },
+  name_mismatch: { label: "Different name", tone: "gap" },
+  name_unverified: { label: "No name found", tone: "gap" },
   duplicate: { label: "Already counted", tone: "neutral" },
   superseded: { label: "Replaced", tone: "neutral" },
-  failed: { label: "Could not read", tone: "coral" },
+  failed: { label: "Could not read", tone: "gap" },
   pending: { label: "Processing", tone: "neutral" },
 };
 
@@ -39,7 +39,7 @@ export default function IdentityPanel({ documents, accountName, loading }) {
               : "No document is counted yet"}
           </p>
         </div>
-        {counted.length > 0 && <Badge tone="teal">Verified</Badge>}
+        {counted.length > 0 && <Badge tone="github">Verified</Badge>}
       </div>
       <p className="text-xs leading-relaxed text-ink-soft">
         Only documents that carry your name are counted. A document for someone else is kept here, marked, and excluded from your score.

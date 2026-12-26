@@ -23,7 +23,7 @@ const STATE = {
 };
 
 export default function SourceCard({
-  source, state = "empty", title, description, detail, points, onAdd, addLabel, disabled = false, className = "",
+  source, state = "empty", title, description, detail, points, onAdd, addLabel, disabled = false, className = "", children,
 }) {
   const meta = sourceMeta(source);
   const info = STATE[state] || STATE.empty;
@@ -46,7 +46,8 @@ export default function SourceCard({
       </header>
 
       <p className="text-sm leading-relaxed text-ink-soft">{description || meta.says}</p>
-      {detail && <p className={`text-sm ${problem ? "text-gap-text" : "text-ink"}`}>{detail}</p>}
+      {detail && <p role={problem ? "alert" : "status"} className={`break-words text-sm ${problem ? "text-gap-text" : "text-ink"}`}>{detail}</p>}
+      {children}
 
       <footer className="mt-auto flex items-end justify-between gap-3 pt-1">
         <div className="min-w-0">

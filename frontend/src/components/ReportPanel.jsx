@@ -1,5 +1,3 @@
-import { useLayoutEffect, useRef } from "react";
-import { gsap, prefersReducedMotion } from "../lib/motion";
 import {
   BarChart,
   Bar,
@@ -7,186 +5,17 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  Cell,
 } from "recharts";
 import Helix from "./Helix";
 import { AXIS_LABEL_TICK, AXIS_TICK, CHART, TOOLTIP_STYLE, skillLabel } from "../lib/chartTheme";
-import Icon from "../ui/Icon";
+import Card from "../ui/Card";
+import ScoreGauge from "../ui/ScoreGauge";
 
-/* ── animated counter (GSAP) ────────────────────────────────────────
- * Counts from 0 to the value on first render. Later changes count from the current number.
- * Reduced motion: the final value is shown straight away. */
-function CountUp({ value, decimals = 1 }) {
-  const ref = useRef(null);
-  const shown = useRef(0);
-  useLayoutEffect(() => {
-    const format = (n) => (decimals === 0 ? Math.round(n) : n.toFixed(decimals));
-    const el = ref.current;
-    if (!el) return undefined;
-    if (prefersReducedMotion()) {
-      shown.current = value;
-      el.textContent = format(value);
-      return undefined;
-    }
-    const obj = { val: shown.current };
-    const tween = gsap.to(obj, {
-      val: value,
-      duration: 1.2,
-      ease: "power3.out",
-      onUpdate: () => {
-        shown.current = obj.val;
-        el.textContent = format(obj.val);
-      },
-    });
-    return () => tween.kill();
-  }, [value, decimals]);
-  return <span ref={ref}>{decimals === 0 ? Math.round(0) : (0).toFixed(decimals)}</span>;
-}
+const EMPTY_SOURCES = { resume: 0, github: 0, linkedin: 0, certificate: 0 };
 
-/* ── colour tokens per source ─────────────────────────────────────── */
-const SOURCE_META = {
-  resume: {
-    label: "Resume",
-    icon: <Icon name="document" className="h-4 w-4" />,
-    color: "#0F9E8E",          // helix-teal
-    bg: "bg-[#0F9E8E]/10",
-    border: "border-[#0F9E8E]/30",
-    text: "text-[#0F9E8E]",
-    track: "#0F9E8E",
-  },
-  github: {
-    label: "GitHub",
-    icon: <Icon name="code" className="h-4 w-4" />,
-    color: "#6C5CE0",
-    bg: "bg-[#6C5CE0]/10",
-    border: "border-[#6C5CE0]/30",
-    text: "text-[#6C5CE0]",
-    track: "#6C5CE0",
-  },
-  linkedin: {
-    label: "LinkedIn",
-    icon: <Icon name="link" className="h-4 w-4" />,
-    color: "#2D8FD1",
-    bg: "bg-[#2D8FD1]/10",
-    border: "border-[#2D8FD1]/30",
-    text: "text-[#2D8FD1]",
-    track: "#2D8FD1",
-  },
-  certificate: {
-    label: "Certificate",
-    icon: <Icon name="certificate" className="h-4 w-4" />,
-    color: "#E8A93C",
-    bg: "bg-[#E8A93C]/10",
-    border: "border-[#E8A93C]/30",
-    text: "text-[#E8A93C]",
-    track: "#E8A93C",
-  },
-};
-
-const SOURCE_WEIGHTS = {
-  resume: 30,
-  github: 30,
-  linkedin: 25,
-  certificate: 15,
-};
-const SOURCE_MAX = Object.values(SOURCE_WEIGHTS).reduce((sum, value) => sum + value, 0);
-const SOURCE_ORDER = ["resume", "github", "linkedin", "certificate"];
-
-/* ── radial arc progress ring ─────────────────────────────────────── */
-function ArcRing({ value, max = SOURCE_MAX, color, size = 72 }) {
-  const r = (size - 10) / 2;
-  const circ = 2 * Math.PI * r;
-  const pct = Math.min(value / max, 1);
-  const dash = pct * circ; // drawn in by the ring-draw class; the final length is always in the markup
-
-  return (
-    <svg width={size} height={size} className="rotate-[-90deg]">
-      <circle
-        cx={size / 2} cy={size / 2} r={r}
-        fill="none" stroke="var(--color-line)" strokeWidth={6}
-      />
-      <circle
-        cx={size / 2} cy={size / 2} r={r}
-        fill="none" stroke={color} strokeWidth={6}
-        strokeLinecap="round"
-        strokeDasharray={`${dash} ${circ}`}
-        className="ring-draw"
-      />
-    </svg>
-  );
-}
-
-/* ── single source card ───────────────────────────────────────────── */
-function SourceCard({ sourceKey, earned, index }) {
-  const meta = SOURCE_META[sourceKey];
-  const max = SOURCE_WEIGHTS[sourceKey];
-  const pct = Math.round((earned / max) * 100);
-  const status =
-    earned === 0 ? "Not added" : pct >= 80 ? "Strong" : pct >= 50 ? "Moderate" : "Partial";
-
-  return (
-    <div
-      style={{ "--reveal-delay": `${index * 70}ms` }}
-      className={`reveal rounded-2xl border ${meta.border} ${meta.bg} p-4 flex flex-col gap-3`}
-    >
-      {/* header */}
-      <div className="flex flex-col items-start gap-1.5">
-        <div className="flex items-center gap-2">
-          <span className="text-xl shrink-0">{meta.icon}</span>
-          <span className="font-display font-medium text-sm">{meta.label}</span>
-        </div>
-        <span className={`whitespace-nowrap font-mono text-[10px] px-2 py-0.5 rounded-full border ${meta.border} ${meta.text}`}>
-          {status}
-        </span>
-      </div>
-
-      {/* arc + score */}
-      <div className="flex items-center gap-4">
-        <div className="relative shrink-0">
-          <ArcRing value={earned} color={meta.color} size={72} />
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className={`font-display font-semibold text-base leading-none ${meta.text}`}>
-              <CountUp value={earned} decimals={1} />
-            </span>
-          </div>
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex justify-between items-end mb-1.5">
-            <span className="font-mono text-[10px] text-ink-soft uppercase tracking-widest">Score</span>
-            <span className="font-mono text-xs text-ink-soft">/ {max}</span>
-          </div>
-          {/* progress bar */}
-          <div className="h-1.5 rounded-full bg-line overflow-hidden">
-            <div
-              className="grow-x h-full rounded-full"
-              style={{ backgroundColor: meta.color, width: `${pct}%`, "--reveal-delay": `${index * 70}ms` }}
-            />
-          </div>
-          <p className="font-mono text-[10px] text-ink-soft mt-1.5">
-            {earned === 0
-              ? "Upload to earn points"
-              : `${pct}% of ${max} pts`}
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ── category colours for skill chart ────────────────────────────── */
-const CATEGORY_COLORS = {
-  "Programming Language": "#0F9E8E",
-  Framework: "#6C5CE0",
-  Database: "#2D8FD1",
-  "Cloud/DevOps": "#E8A93C",
-  "Data/ML": "#E85D4C",
-  "Soft Skill": "#8C93A6",
-};
-
+// Colour says one thing only: coral marks a gap.
 function ScoreBadge({ score }) {
-  const color =
-    score >= 75 ? "text-helix-teal" : score >= 50 ? "text-helix-violet" : "text-signal-coral";
-  return <span className={`font-mono font-semibold ${color}`}>{score.toFixed(0)}</span>;
+  return <span className={`font-mono font-semibold ${score < 60 ? "text-gap-text" : "text-ink"}`}>{score.toFixed(0)}</span>;
 }
 
 /* ── main component ───────────────────────────────────────────────── */
@@ -201,118 +30,39 @@ export default function ReportPanel({ report, loading }) {
 
   if (!report || report.all_scores.length === 0) {
     return (
-      <div className="space-y-8">
-        <div className="rounded-2xl border border-dashed border-line p-6">
-          <p className="font-mono text-xs uppercase tracking-widest text-ink-soft mb-1">
-            Overall SkillDNA score
-          </p>
-          <p className="font-display text-5xl font-medium">
-            0<span className="text-ink-soft text-2xl">/100</span>
-          </p>
-          <p className="text-ink-soft text-sm mt-3">
-            Upload evidence on the left to start building your score.
-          </p>
-        </div>
-
-        {/* source breakdown — all zeroed */}
-        <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-ink-soft mb-3">
-            Score breakdown — weighted by evidence source
-          </p>
-          <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
-            {SOURCE_ORDER.map((k, i) => (
-              <SourceCard key={k} sourceKey={k} earned={0} index={i} />
-            ))}
-          </div>
-        </div>
-      </div>
+      <Card>
+        <ScoreGauge score={null} sources={EMPTY_SOURCES} />
+        <p className="mt-4 text-center text-sm text-ink-soft">Add a source to start building your score.</p>
+      </Card>
     );
   }
 
-  const srcScores = report.source_scores || {};
+  const srcScores = report.source_scores || EMPTY_SOURCES;
   const chartData = [...report.all_scores]
     .sort((a, b) => b.score - a.score)
-    .map((s) => ({ name: skillLabel(s), score: s.score, category: s.category }));
+    .map((s) => ({ name: skillLabel(s), score: s.score }));
 
   return (
     <div className="space-y-8">
       {/* ── overall score ── */}
-      <div className="reveal rounded-2xl border border-line p-6 flex items-center gap-8 flex-wrap">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-ink-soft mb-1">
-            Overall SkillDNA score
-          </p>
-          <p className="font-display text-5xl font-medium">
-            <CountUp value={report.overall_score} />
-            <span className="text-ink-soft text-2xl">/100</span>
-          </p>
-          {report.tier && (
-            <span className="inline-block mt-1.5 font-mono text-xs px-2.5 py-1 rounded-full bg-helix-teal-soft text-helix-teal">
-              {report.tier}
-            </span>
-          )}
-        </div>
-        <div className="w-px self-stretch bg-line hidden sm:block" />
-        <div className="flex gap-6 font-mono text-sm">
-          <div>
-            <p className="text-2xl font-display">{report.all_scores.length}</p>
-            <p className="text-ink-soft text-xs">skills detected</p>
-          </div>
-          <div>
-            <p className="text-2xl font-display">{report.strengths.length}</p>
-            <p className="text-ink-soft text-xs">strengths</p>
-          </div>
-          <div>
-            <p className="text-2xl font-display">{report.gaps.length}</p>
-            <p className="text-ink-soft text-xs">gaps</p>
-          </div>
-        </div>
-      </div>
-
-      {/* ── source score breakdown ── */}
-      <div>
-        <p className="font-mono text-xs uppercase tracking-widest text-ink-soft mb-3">
-          Score breakdown — weighted contribution to total score
-        </p>
-
-        {/* equation: A + B + C + D = total */}
-        <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-3">
-          {SOURCE_ORDER.map((k, i) => (
-            <SourceCard key={k} sourceKey={k} earned={srcScores[k] ?? 0} index={i} />
+      <Card className="reveal grid items-center gap-6 md:grid-cols-[1fr_auto]">
+        <ScoreGauge score={report.overall_score} tier={report.tier} sources={srcScores} />
+        <dl className="flex justify-center gap-8 md:flex-col md:gap-4">
+          {[["skills detected", report.all_scores.length], ["strengths", report.strengths.length], ["gaps", report.gaps.length]].map(([label, n]) => (
+            <div key={label} className="flex flex-col-reverse">
+              <dt className="font-mono text-xs text-ink-soft">{label}</dt>
+              <dd className="font-display text-2xl">{n}</dd>
+            </div>
           ))}
-        </div>
-
-        {/* sum row */}
-        <div
-          style={{ "--reveal-delay": "400ms" }}
-          className="fade-in rounded-xl border border-line bg-paper px-5 py-3 flex items-center justify-between flex-wrap gap-2"
-        >
-          <div className="flex items-center gap-2 flex-wrap">
-            {SOURCE_ORDER.map((k, i) => {
-              const meta = SOURCE_META[k];
-              const v = srcScores[k] ?? 0;
-              return (
-                <span key={k} className="flex items-center gap-1 font-mono text-xs">
-                  <span className={meta.text}>{v.toFixed(1)}</span>
-                  {i < SOURCE_ORDER.length - 1 && <span className="text-ink-soft">+</span>}
-                </span>
-              );
-            })}
-            <span className="text-ink-soft font-mono text-xs">=</span>
-          </div>
-          <div className="font-display text-lg font-semibold">
-            <CountUp value={report.overall_score} />
-            <span className="text-ink-soft text-sm font-normal"> / 100</span>
-          </div>
-        </div>
-      </div>
+        </dl>
+      </Card>
 
       {/* ── skill chart + helix ── */}
       <div className="grid lg:grid-cols-5 gap-8">
         <div className="lg:col-span-3 rounded-2xl border border-line p-6">
           <p className="font-display font-medium mb-4">Skill scores by evidence strength</p>
           <ResponsiveContainer width="100%" height={Math.max(220, chartData.length * 34)}>
-            <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 24 }}>
+            <BarChart accessibilityLayer={false} data={chartData} layout="vertical" margin={{ left: 8, right: 24 }}>
               <XAxis type="number" domain={[0, 100]} tick={AXIS_TICK} stroke={CHART.line} />
               <YAxis
                 dataKey="name"
@@ -325,10 +75,7 @@ export default function ReportPanel({ report, loading }) {
                 formatter={(v) => [`${v.toFixed(1)} / 100`, "Score"]}
                 contentStyle={TOOLTIP_STYLE}
               />
-              <Bar dataKey="score" radius={[0, 6, 6, 0]} maxBarSize={18}>
-                {chartData.map((entry, i) => (
-                  <Cell key={i} fill={CATEGORY_COLORS[entry.category] || "#0F9E8E"} />
-                ))}
+              <Bar dataKey="score" fill={CHART.inkSoft} radius={[0, 6, 6, 0]} maxBarSize={18}>
               </Bar>
             </BarChart>
           </ResponsiveContainer>
@@ -338,7 +85,7 @@ export default function ReportPanel({ report, loading }) {
           <p className="font-display font-medium mb-2 self-start">Evidence strand</p>
           <Helix variant="report" skills={report.all_scores.slice(0, 10)} height={280} width={200} />
           <p className="font-mono text-[11px] text-ink-soft mt-2">
-            <span className="text-helix-teal">teal rung</span> = confirmed by 2+ sources
+            <span className="text-github-text">teal rung</span> = confirmed by 2+ sources
           </p>
         </div>
       </div>
@@ -382,7 +129,7 @@ export default function ReportPanel({ report, loading }) {
               <li
                 key={r}
                 style={{ "--reveal-delay": `${i * 80}ms` }}
-                className="fade-in text-sm text-paper/80 leading-relaxed pl-4 border-l-2 border-helix-teal"
+                className="fade-in text-sm text-paper/80 leading-relaxed pl-4 border-l-2 border-github"
               >
                 {r}
               </li>
