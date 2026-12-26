@@ -17,6 +17,8 @@ jobs:
           python-version: '3.13'
           cache: pip
           cache-dependency-path: backend/requirements.txt
+      - name: Install Tesseract
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr
       - name: Install backend dependencies
         run: |
           python -m pip install --upgrade pip
@@ -55,6 +57,8 @@ jobs:
           python-version: '3.13'
           cache: pip
           cache-dependency-path: backend/requirements.txt
+      - name: Install Tesseract
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr
       - name: Install backend dependencies
         run: |
           python -m pip install --upgrade pip
@@ -82,8 +86,12 @@ jobs:
         working-directory: frontend
         run: |
           npm ci
-      - name: Build frontend
+      - name: Test, lint and build the frontend
         working-directory: frontend
         run: |
+          npm test -- --run
           npm run lint
           npm run build
+        env:
+          # empty unless the repository variable is set; the build works either way
+          VITE_API_URL: ${{ vars.VITE_API_URL }}

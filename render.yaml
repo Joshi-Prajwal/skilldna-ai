@@ -1,0 +1,36 @@
+# Render Blueprint for the backend (free web service, built from backend/Dockerfile).
+# The container migrates the database on start and listens on the PORT Render sets.
+# Values marked `sync: false` are asked for when the Blueprint is first created; nothing
+# secret is stored in this file. See DEPLOY.md.
+services:
+  - type: web
+    name: skilldna-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: ENV
+        value: production
+      - key: TRUST_PROXY_HEADERS
+        value: "1"
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      - key: HEALTH_DB_CACHE_SECONDS
+        value: "3600"
+      - key: SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: DEMO_MODE
+        sync: false
+      - key: GITHUB_TOKEN # optional
+        sync: false
+      - key: ANTHROPIC_API_KEY # optional
+        sync: false
+    # TESSERACT_CMD is not needed: the image installs Tesseract on the PATH.

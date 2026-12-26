@@ -1,3 +1,8 @@
+# Optional: GitHub Pages hosting for the frontend. Vercel is the documented host (DEPLOY.md),
+# so this does nothing unless the repository variable ENABLE_PAGES is "true".
+# Repository variables (Settings > Secrets and variables > Actions > Variables):
+#   ENABLE_PAGES  true
+#   VITE_API_URL  https://your-backend.onrender.com
 name: Deploy frontend to GitHub Pages
 
 on:
@@ -16,10 +21,20 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ vars.ENABLE_PAGES == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Check the backend address is set
+        run: |
+          if [ -z "$VITE_API_URL" ]; then
+            echo "Set the repository variable VITE_API_URL to the backend's address."
+            exit 1
+          fi
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -41,7 +56,8 @@ jobs:
         working-directory: frontend
         run: npm run build
         env:
-          VITE_BASE_PATH: /skilldna-ai/
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

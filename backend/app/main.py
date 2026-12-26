@@ -1,5 +1,7 @@
 from app.config import settings  # first: loads .env and refuses an unsafe production config
 
+import time
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -61,10 +63,26 @@ def root():
     return {"status": "ok", "service": "SkillDNA AI backend", "version": __version__}
 
 
+if settings.is_production and settings.is_sqlite:
+    log.warning("sqlite_in_production", extra={"fix": "set DATABASE_URL to PostgreSQL; this file is lost on redeploy"})
+
+_database_ok_at: float | None = None
+
+
 @app.get("/health")
 def health():
-    """Liveness plus a real database round trip. 503 when the database does not answer."""
+    """Liveness plus a database round trip. 503 when the database does not answer.
+
+    With HEALTH_DB_CACHE_SECONDS set, a good answer is trusted for that long: a host that checks
+    every few seconds would otherwise never let a scale-to-zero database sleep. A failure is
+    never remembered."""
+    global _database_ok_at
+    keep = settings.health_db_cache_seconds
+    if keep and _database_ok_at is not None and time.monotonic() - _database_ok_at < keep:
+        return {"status": "healthy"}
     if not check_connection():
+        _database_ok_at = None
         log.error("health_check_failed", extra={"component": "database"})
         return JSONResponse(status_code=503, content={"status": "unhealthy"})
+    _database_ok_at = time.monotonic()
     return {"status": "healthy"}

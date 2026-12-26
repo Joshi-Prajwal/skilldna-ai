@@ -30,6 +30,10 @@ def client_ip(request: Request) -> str:
     """The caller's address. X-Forwarded-For is honoured only when TRUST_PROXY_HEADERS is on,
     because without a proxy in front the header is whatever the client chose to send."""
     if settings.trust_proxy_headers:
+        if settings.client_ip_header:
+            given = request.headers.get(settings.client_ip_header, "").strip()
+            if given:
+                return given
         forwarded = request.headers.get("x-forwarded-for", "")
         first = forwarded.split(",")[0].strip()
         if first:

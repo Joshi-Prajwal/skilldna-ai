@@ -73,6 +73,8 @@ class Settings:
     login_lockout_seconds: int
     login_lockout_max_seconds: int
     trust_proxy_headers: bool
+    client_ip_header: str
+    health_db_cache_seconds: int
     demo_mode: bool
     rate_limit_demo_per_minute: int
     admin_emails: tuple[str, ...]
@@ -210,6 +212,12 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         login_lockout_seconds=_positive_int(env, "LOGIN_LOCKOUT_SECONDS", 30),
         login_lockout_max_seconds=_positive_int(env, "LOGIN_LOCKOUT_MAX_SECONDS", 900),
         trust_proxy_headers=_flag(env.get("TRUST_PROXY_HEADERS"), False),
+        # A header the proxy sets to the caller's address and overwrites if the caller sent one
+        # (cf-connecting-ip behind Cloudflare). X-Forwarded-For can be added to by the caller.
+        client_ip_header=(env.get("CLIENT_IP_HEADER") or "").strip().lower(),
+        # How long /health trusts its last good database answer. 0 asks every time.
+        health_db_cache_seconds=0 if (env.get("HEALTH_DB_CACHE_SECONDS") or "").strip() in ("", "0")
+        else _positive_int(env, "HEALTH_DB_CACHE_SECONDS", 1),
         # A public, read-only demo account at POST /auth/demo; see app.services.demo.
         demo_mode=_flag(env.get("DEMO_MODE"), False),
         rate_limit_demo_per_minute=_positive_int(env, "RATE_LIMIT_DEMO_PER_MINUTE", 5),

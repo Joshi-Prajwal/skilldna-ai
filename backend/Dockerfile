@@ -27,4 +27,7 @@ EXPOSE 8000
 # Wait for the database, apply the Alembic migrations (`alembic upgrade head`, plus adoption
 # of a pre-Alembic database), then start the server. If the migration fails the container
 # exits instead of serving a half-migrated schema.
-CMD ["sh", "-c", "python -m app.db_bootstrap && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# With DEMO_MODE=1 the demo account is refilled on the way; if that fails the app still starts.
+# PORT is set by hosts such as Render. One worker: the rate limiter and the sign-in lockout
+# live in memory, so more workers would each keep their own count.
+CMD ["sh", "-c", "python -m app.db_bootstrap && { python scripts/seed_demo.py --only-if-enabled || echo 'demo seed failed; starting without it'; } && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]
