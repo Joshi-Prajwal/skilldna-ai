@@ -418,7 +418,7 @@ export default function MockExam() {
                   <button type="button" onClick={() => { leaveFullscreen(); setKind("test"); }} className="text-sm underline underline-offset-4 text-ink-soft">Exit interview</button>
                 </div>
                 <div className="flex-1 max-w-4xl mx-auto w-full px-6 md:px-10 py-8">
-                  <AIInterview key={role} role={role} onExit={() => { leaveFullscreen(); setKind("test"); }}
+                  <AIInterview key={role} role={role}
                     onStart={() => { document.documentElement.requestFullscreen?.().catch(() => {}); }} />
                 </div>
               </div>

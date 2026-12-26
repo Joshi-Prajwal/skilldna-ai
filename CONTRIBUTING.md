@@ -5,7 +5,7 @@ and report security problems privately as described in [SECURITY.md](SECURITY.md
 
 ## Set up
 
-Follow [Quick start](README.md#quick-start) in the README. Use Python 3.12 or 3.13 and Node.js 22.
+Follow [Quick start](README.md#quick-start) in the README. Use Python 3.12 or 3.13 and Node.js 22.22 or newer.
 
 ## Before you open a pull request
 

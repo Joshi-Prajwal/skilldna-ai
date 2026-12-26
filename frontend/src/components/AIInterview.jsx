@@ -47,7 +47,7 @@ function Step({ index, title, detail, done }) {
   );
 }
 
-export default function AIInterview({ role, onExit, onStart }) {
+export default function AIInterview({ role, onStart }) {
   const [stage, setStage] = useState("precheck");
   const [session, setSession] = useState(null);
   const [answer, setAnswer] = useState("");

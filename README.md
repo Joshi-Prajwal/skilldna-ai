@@ -133,7 +133,7 @@ sources earn 20.6, 20.6, 18.2 and 13.9 points, for **73.3 out of 100**.
 
 ## Quick start
 
-You need Git, Python 3.12 or 3.13 (not 3.14: two pinned packages have no build for it), Node.js 22, and
+You need Git, Python 3.12 or 3.13 (not 3.14: a pinned package has no build for it), Node.js 22.22 or newer, and
 Tesseract for images and scanned PDFs.
 
 ### Windows (PowerShell)
