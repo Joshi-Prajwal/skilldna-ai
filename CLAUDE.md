@@ -5,12 +5,13 @@ skill assessment: resume, GitHub, LinkedIn and certificates roll up into one
 SkillDNA score. See `README.md` and `docs/ARCHITECTURE.md` for the layers and
 design-system rules.
 
-This is someone else's project, worked on locally. The rules below are not optional.
+An open-source project (MIT), published at `Joshi-Prajwal/skilldna-ai`. The rules below
+apply to anyone working on it, with or without an AI assistant.
 
 ## Rules
 
-1. **Never push, never add remotes.** No `git push`, no `git remote add`, no
-   `gh repo`/`gh pr` commands. All work stays in local commits.
+1. **Push or publish only when the maintainer asks**, and only to that repository.
+   Do not add other remotes.
 2. **Never commit secrets or user data.** No `.env`, nothing under
    `backend/uploads/` (except `.gitkeep`), no `*.db`. Check `git status` before
    every commit.
@@ -31,6 +32,8 @@ This is someone else's project, worked on locally. The rules below are not optio
 8. **Before big changes, show a plan first** and wait for a go-ahead.
 
 ## Local setup notes
+
+Setup is in the README. These notes are from the maintainer's Windows machine.
 
 - Backend tests run from `backend/` using the virtualenv at `backend/.venv`
   (activate it, or call `.venv/Scripts/python -m pytest -q` on Windows).
@@ -54,5 +57,3 @@ This is someone else's project, worked on locally. The rules below are not optio
   `RATE_LIMIT_ENABLED=0` for the e2e suites.
 - Backend tests write files into `backend/uploads/`; they are git-ignored.
 - `backend/.env` is local only; create it from `backend/.env.example`.
-- Items removed from the tree during cleanup live in `../skilldna-quarantine/`.
-  Do not move them back into the repo.
