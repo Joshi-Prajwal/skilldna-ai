@@ -8,8 +8,10 @@ anything is refused (see app.routers.auth.get_current_user).
 Everything below is made up. The text goes through the same parsers real uploads do, so the
 confidences and scores on screen are ones the app really produces. No files are stored.
 """
+import threading
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.db_models import (
@@ -177,3 +179,17 @@ def seed_demo(db: Session, now: datetime | None = None) -> User:
     db.commit()
     db.refresh(user)
     return user
+
+
+_refresh = threading.Lock()
+
+
+def refresh_if_stale(db: Session, user: User, now: datetime | None = None) -> None:
+    """A server that is kept awake is not restarted for weeks, so the dates would age and the
+    streak would read zero. Refill when yesterday's answer is no longer there."""
+    now = now or datetime.now(timezone.utc)
+    yesterday = (now - timedelta(days=1)).date().isoformat()
+    with _refresh:  # one worker: one refill at a time
+        newest = db.query(func.max(DailyAttempt.day)).filter(DailyAttempt.user_id == user.id).scalar()
+        if newest is None or newest < yesterday:
+            seed_demo(db, now)

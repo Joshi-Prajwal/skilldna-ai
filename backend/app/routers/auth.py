@@ -11,7 +11,7 @@ from app.services.account_rules import (
 from app.logging_config import log
 from app.services import activity
 from app.services.admin import promote_if_listed
-from app.services.demo import DEMO_READ_ONLY, DEMO_SAFE_POSTS, demo_user
+from app.services.demo import DEMO_READ_ONLY, DEMO_SAFE_POSTS, demo_user, refresh_if_stale
 from app.services.activity import log_activity
 from app.services.rate_limit import client_ip, login_guard, rate_limit, too_many_requests
 from app.utils.security import (
@@ -176,6 +176,7 @@ def demo_sign_in(db: Session = Depends(get_db)):
     if user.role == "admin" or not user.is_active:
         log.error("demo_account_refused", extra={"user_id": user.id, "role": user.role})
         raise HTTPException(status_code=403, detail="The demo is not available.")
+    refresh_if_stale(db, user)
     return {"token": create_access_token(user.id, user.email), "user": user}
 
 

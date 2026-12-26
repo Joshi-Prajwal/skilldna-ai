@@ -58,6 +58,7 @@ All notable changes to this project will be documented in this file.
 - A sleeping free server is explained: after three seconds, or on a network, 502 or 503 error, a bar says the server is waking, shows progress, retries for about 90 seconds, then offers Retry. Requests wait for `/health` first, so nothing that writes is sent twice, and an unreachable server no longer signs anyone out.
 - A read-only demo account, off unless `DEMO_MODE=1`: "Try the demo account" on the landing and sign-in pages, a banner on every page, synthetic data from `scripts/seed_demo.py`. Every write is refused for it, it cannot be an administrator, and its sign-in is rate limited. `GET /auth/demo` says whether it is offered; the demo user's response carries `is_demo: true` (other responses are unchanged).
 - Deployment files: `render.yaml`; the container listens on `PORT`, runs one worker and refills the demo when `DEMO_MODE=1`. New optional settings `CLIENT_IP_HEADER` (a caller address that cannot be forged) and `HEALTH_DB_CACHE_SECONDS`. CI installs Tesseract and runs the frontend tests; GitHub Pages publishing is off unless `ENABLE_PAGES` is `true`, and reads `VITE_API_URL` from a repository variable.
+- A demo sign-in now refreshes demo data whose dates have aged.
 
 ## 2.0.0 - 2026-09-23
 

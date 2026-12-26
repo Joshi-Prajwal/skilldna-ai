@@ -2,6 +2,7 @@
 import dataclasses
 import importlib.util
 import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -220,3 +221,13 @@ def test_the_seed_script_prints_nothing_secret(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "Demo account ready" in out
     assert not re.search(r"password|token|secret|://", out, re.I)
+
+
+def test_signing_in_refills_data_that_has_aged(demo):
+    with SessionLocal() as db:
+        seed_demo(db, datetime.now(timezone.utc) - timedelta(days=10))
+    counts = _counts()
+    token = client.post("/auth/demo").json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.get("/daily/history", headers=headers).json()["streak"] >= 1
+    assert _counts() == counts  # refilled, not added to
