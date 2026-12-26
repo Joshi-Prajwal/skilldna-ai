@@ -151,6 +151,14 @@
 .shot-dark, :root[data-theme="dark"] .shot-light { display: none; }
 :root[data-theme="dark"] .shot-dark { display: block; }
 
+body[data-waking] .helpbot {
+  display: none;
+}
+/* room to scroll the last of the page clear of the bar */
+body[data-waking] {
+  padding-bottom: 7rem;
+}
+
 body[data-focus-mode] .helpbot {
   display: none;
 }

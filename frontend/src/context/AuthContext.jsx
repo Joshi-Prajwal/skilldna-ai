@@ -20,7 +20,10 @@ export function AuthProvider({ children }) {
         setUser(freshUser);
         authApi.saveSession(token, freshUser);
       })
-      .catch(() => {
+      .catch((error) => {
+        // Only a refusal ends the session. A server that could not be reached says nothing
+        // about whether the sign-in is still good.
+        if (error?.status !== 401 && error?.status !== 403) return;
         authApi.clearSession();
         setUser(null);
       })

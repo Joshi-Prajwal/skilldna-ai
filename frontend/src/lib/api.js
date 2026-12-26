@@ -1,8 +1,38 @@
+import { ensureAwake, markAsleep, markAwake } from "./wake";
+
 // In dev, Vite proxies /auth /users /resume etc. to localhost:8000 (see vite.config.js).
 // In production, set VITE_API_URL to your deployed backend URL.
-const BASE_URL = import.meta.env.VITE_API_URL || "";
+const BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 const TOKEN_KEY = "skilldna_token";
 const USER_KEY = "skilldna_user";
+
+// fetch, after making sure a sleeping server is awake. A read that still fails the way a
+// sleeping server does is tried once more; anything that writes is never sent twice.
+async function send(path, options = {}) {
+  const safe = !options.method || options.method === "GET";
+  await ensureAwake(BASE_URL);
+  for (let attempt = 0; ; attempt += 1) {
+    let res;
+    try {
+      res = await fetch(`${BASE_URL}${path}`, options);
+    } catch (error) {
+      markAsleep();
+      if (!safe || attempt) throw error;
+      await ensureAwake(BASE_URL);
+      continue;
+    }
+    if (res.status === 502 || res.status === 503) {
+      markAsleep();
+      if (safe && !attempt) {
+        await ensureAwake(BASE_URL);
+        continue;
+      }
+    } else {
+      markAwake();
+    }
+    return res;
+  }
+}
 
 export function normalizeGithubInput(value) {
   const raw = (value || "").trim();
@@ -35,7 +65,7 @@ async function request(path, options = {}) {
   const headers = { ...(options.headers || {}) };
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
-  const res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+  const res = await send(path, { ...options, headers });
   // A 401 on a request that carried a token means the sign-in has expired. End the session cleanly
   // so the user is sent to sign in, rather than being left on pages that cannot load.
   if (res.status === 401 && token) {
@@ -221,7 +251,7 @@ export const api = {
   // A file download, so it is not parsed as JSON. Uses the same token and base URL as everything else.
   profileExport: async () => {
     const token = getToken();
-    const res = await fetch(`${BASE_URL}/profile/export`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    const res = await send("/profile/export", { headers: token ? { Authorization: `Bearer ${token}` } : {} });
     if (!res.ok) throw new Error("Could not export your data.");
     return res.blob();
   },
