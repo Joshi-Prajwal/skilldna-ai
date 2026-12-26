@@ -152,7 +152,7 @@ export default function Login() {
           </main>
 
           <footer className="font-mono text-[11px] text-ink-soft">
-            SkillDNA AI — Basaveshwar Engineering College Bagalkote, DISE, 22UIS717P
+            SkillDNA AI — Basaveshwar Engineering College Bagalkote, DISE, 22UIS717P · <a href="https://github.com/Joshi-Prajwal/skilldna-ai/issues" target="_blank" rel="noreferrer" className="rounded underline underline-offset-4">Report an issue</a>
           </footer>
         </div>
       </div>

@@ -102,7 +102,7 @@ export default function Landing() {
       <footer className="border-t border-line px-5 pb-24 pt-8 md:px-10">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 text-xs text-ink-soft lg:flex-row lg:items-center lg:justify-between">
           <p>SkillDNA AI · A project from Basaveshwar Engineering College Bagalkote, DISE, 22UIS717P</p>
-          <p>Built with FastAPI, React and Tesseract OCR</p>
+          <p>Built with FastAPI, React and Tesseract OCR · <a href="https://github.com/Joshi-Prajwal/skilldna-ai/issues" target="_blank" rel="noreferrer" className="rounded underline underline-offset-4">Report an issue</a></p>
         </div>
       </footer>
     </div>

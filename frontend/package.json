@@ -1,7 +1,16 @@
 {
-  "name": "frontend",
+  "name": "skilldna-ai-frontend",
   "private": true,
-  "version": "0.0.0",
+  "version": "3.0.0",
+  "description": "SkillDNA AI web app: evidence-based career skill assessment.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Joshi-Prajwal/skilldna-ai.git",
+    "directory": "frontend"
+  },
+  "bugs": "https://github.com/Joshi-Prajwal/skilldna-ai/issues",
+  "homepage": "https://github.com/Joshi-Prajwal/skilldna-ai#readme",
   "type": "module",
   "scripts": {
     "dev": "vite",

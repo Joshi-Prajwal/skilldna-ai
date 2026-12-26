@@ -128,10 +128,10 @@ def test_check_connection_reports_a_broken_database(monkeypatch, tmp_path):
 
 
 def test_version_is_2_0_0_and_comes_from_one_place():
-    assert app_package.__version__ == "2.0.0"
+    assert app_package.__version__ == "3.0.0"
     assert app.version == app_package.__version__
-    assert client.get("/").json() == {"status": "ok", "service": "SkillDNA AI backend", "version": "2.0.0"}
-    assert client.get("/openapi.json").json()["info"]["version"] == "2.0.0"
+    assert client.get("/").json() == {"status": "ok", "service": "SkillDNA AI backend", "version": "3.0.0"}
+    assert client.get("/openapi.json").json()["info"]["version"] == "3.0.0"
 
 
 # ---------- logging ----------

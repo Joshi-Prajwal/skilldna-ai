@@ -61,11 +61,11 @@ def test_parse_resume_pdf(tmp_path):
 
 
 def test_normalize_username_accepts_url_variants():
-    assert normalize_username("adi-byte-arp") == "adi-byte-arp"
-    assert normalize_username("@adi-byte-arp") == "adi-byte-arp"
-    assert normalize_username("https://github.com/Adi-byte-ARP") == "Adi-byte-ARP"
-    assert normalize_username("github.com/Adi-byte-ARP/") == "Adi-byte-ARP"
-    assert normalize_username("https://github.com/Adi-byte-ARP?tab=repositories") == "Adi-byte-ARP"
+    assert normalize_username("joshi-prajwal") == "joshi-prajwal"
+    assert normalize_username("@joshi-prajwal") == "joshi-prajwal"
+    assert normalize_username("https://github.com/Joshi-Prajwal") == "Joshi-Prajwal"
+    assert normalize_username("github.com/Joshi-Prajwal/") == "Joshi-Prajwal"
+    assert normalize_username("https://github.com/Joshi-Prajwal?tab=repositories") == "Joshi-Prajwal"
 
 
 def test_full_pipeline_with_db(tmp_path):

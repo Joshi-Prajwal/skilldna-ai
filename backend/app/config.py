@@ -150,7 +150,7 @@ def _cors_origins(env: Mapping[str, str], production: bool) -> tuple[str, ...]:
         if not origins:
             raise ConfigError(
                 "CORS_ORIGINS is not set. In production list the exact frontend origin(s), "
-                "for example CORS_ORIGINS=https://adi-byte-arp.github.io"
+                "for example CORS_ORIGINS=https://joshi-prajwal.github.io"
             )
         if any("*" in o for o in origins):
             raise ConfigError('CORS_ORIGINS must not contain "*" in production. List the exact frontend origin(s).')

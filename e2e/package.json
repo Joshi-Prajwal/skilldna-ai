@@ -1,8 +1,17 @@
 {
-  "name": "skilldna-e2e",
+  "name": "skilldna-ai-e2e",
   "private": true,
-  "type": "module",
+  "version": "3.0.0",
   "description": "Browser end-to-end checks for SkillDNA. Needs the backend and frontend running; see README.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Joshi-Prajwal/skilldna-ai.git",
+    "directory": "e2e"
+  },
+  "bugs": "https://github.com/Joshi-Prajwal/skilldna-ai/issues",
+  "homepage": "https://github.com/Joshi-Prajwal/skilldna-ai#readme",
+  "type": "module",
   "scripts": {
     "e2e": "node run.mjs"
   },
