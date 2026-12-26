@@ -20,7 +20,7 @@ flowchart LR
     S --> M
   end
   API -- JSON, bearer token --> R
-  M --> DB[(SQLite now,<br/>Postgres or Supabase later)]
+  M --> DB[(SQLite or<br/>PostgreSQL)]
   S --> OCR[Tesseract OCR]
   S --> GH[GitHub API]
 ```

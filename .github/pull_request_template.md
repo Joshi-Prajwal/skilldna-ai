@@ -1,12 +1,10 @@
-<!-- Describe the change you are making -->
+## What and why
 
-## Summary
-
-What does this change do and why?
+## How it was checked
 
 ## Checklist
-- [ ] Tests added/updated
-- [ ] Linting passes
-- [ ] Documentation updated
-
-Please include a short description of how you tested changes locally.
+- [ ] `python -m pytest -q` passes in `backend/`
+- [ ] `npm test -- --run`, `npm run lint` and `npm run build` pass in `frontend/`
+- [ ] Tests added or updated, none weakened
+- [ ] `CHANGELOG.md` updated
+- [ ] No secrets, databases, uploads or real people's data

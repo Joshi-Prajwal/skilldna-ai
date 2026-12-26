@@ -1,8 +1,38 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+All notable changes to this project are documented here.
 
-## Unreleased
+## 3.0.0 - 2026-12-27
+
+First public release.
+
+### Security
+- Production refuses to start with a missing or weak secret or with wildcard CORS.
+- Upload checks (size, file type from content, PDF page limit), rate limits, sign-in lockout,
+  security headers and redacted JSON logs.
+
+### Database
+- PostgreSQL support and Alembic migrations; an existing SQLite database is adopted and keeps its data.
+
+### Administration
+- Admin page with statistics, users, submissions and an activity log.
+
+### Interface
+- A design system with self-hosted fonts and a style guide at `/#/design`.
+- Rebuilt landing page, dashboard and report (with a score explanation), sign-in and registration,
+  a skippable first-time set-up, and admin tables that work on a phone.
+
+### Demo and deployment
+- An optional read-only demo account with synthetic data.
+- A wake-up notice for sleeping free-tier servers, deployment files and [DEPLOY.md](DEPLOY.md).
+
+### Tests and fixes
+- Many more backend and frontend tests; CI runs them on SQLite and PostgreSQL with Tesseract.
+- A short text PDF is now read when Tesseract is not installed, instead of being rejected for lack of OCR.
+- The profile page and helper no longer show a 0-day streak when the server's date is ahead of UTC.
+- Names used in tests, fixtures and examples are fictional.
+
+### Detailed notes
 
 - Local cleanup before v3 work: uploads, the SQLite database, `.env`, the virtualenv and `node_modules` moved out of the tree; `.gitignore` now covers `.env`, `*.db`, `uploads/*`, `node_modules`, `.venv` and `dist`; added `CLAUDE.md` with working rules.
 - Backend tests now run on Windows: `backend/tests/conftest.py` puts the test database in the platform temp directory instead of the hard-coded `/tmp`. No test files changed.

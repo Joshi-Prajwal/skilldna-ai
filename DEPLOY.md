@@ -4,9 +4,8 @@ Backend on **Render** (Docker), database on **Neon** or **Supabase** (PostgreSQL
 **Vercel**. Plan limits and screen labels change; where this guide and a dashboard disagree,
 the dashboard is right.
 
-Render and Vercel deploy from a Git repository they can read. Nothing here has been pushed
-anywhere: whether and where to publish the code is the project owner's decision. Run the
-checks in "Before you publish" first.
+Render and Vercel deploy from a Git repository they can read, such as your own fork. If you publish a
+copy with changes of your own, run the checks in "Before you publish" first.
 
 ## What you need
 

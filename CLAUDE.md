@@ -40,10 +40,9 @@ This is someone else's project, worked on locally. The rules below are not optio
 - `backend/tests/conftest.py` points the test database at the platform temp
   directory (the test modules' own `/tmp` default does not open on Windows) and
   removes the file afterwards. A `DATABASE_URL` set in the environment still wins.
-- Tesseract is not installed here: 5 OCR tests skip and
-  `test_linkedin_skills_only_pdf_is_not_counted_and_explains_name_requirement`
-  fails for that reason alone. Baseline on this machine: 496 passed, 15 skipped,
-  1 failed (512 collected); frontend 319 tests. The other 10 skips are the PostgreSQL-only tests.
+- Tesseract is not installed here: 5 OCR tests skip. Baseline on this machine:
+  497 passed, 15 skipped (512 collected); frontend 319 tests. The other 10 skips are the
+  PostgreSQL-only tests.
 - No Docker and no PostgreSQL on this machine. `scripts/test_postgres.sh`, the
   compose file, the Dockerfile start command and the `backend-postgres` CI job
   have never been run. Say so whenever a change depends on them.
