@@ -1,11 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 
 const APP = process.env.APP_URL || "http://127.0.0.1:4173";
 // The app uses HashRouter (for GitHub Pages), so every route lives after "#".
 const route = (p) => `${APP}/#${p}`;
-const ARTIFACTS = path.join(path.dirname(new URL(import.meta.url).pathname), "artifacts");
+const ARTIFACTS = path.join(path.dirname(fileURLToPath(import.meta.url)), "artifacts");
 fs.mkdirSync(ARTIFACTS, { recursive: true });
 
 async function chromePath() {
