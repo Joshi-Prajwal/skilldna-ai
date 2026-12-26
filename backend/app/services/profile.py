@@ -4,13 +4,14 @@ The history combines every feature's record into one timeline: uploads, plan sna
 answers, phase tests, mock tests and AI interviews. The export contains the user's records but
 never the raw text of their documents.
 """
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy.orm import Session
 
 from app.models.db_models import (
     DailyAttempt, InterviewSession, MockSession, PhaseAttempt, PlanSnapshot, Submission, User,
 )
+from app.services.daily_engine import current_streak
 from app.services.motto import daily_motto
 from app.services.mock_content import ROLE_SKILLS
 from app.services.roles import recommend_roles
@@ -26,15 +27,6 @@ def _iso(value) -> str | None:
     if isinstance(value, datetime):
         return value.replace(tzinfo=timezone.utc).isoformat() if value.tzinfo is None else value.isoformat()
     return str(value)
-
-
-def _streak(days: set[date], today: date) -> int:
-    cursor = today if today in days else today - timedelta(days=1)
-    count = 0
-    while cursor in days:
-        count += 1
-        cursor -= timedelta(days=1)
-    return count
 
 
 DEFAULT_ROLE = "Full-Stack Developer"  # used until there is evidence to rank roles by
@@ -138,10 +130,10 @@ def build_profile(db: Session, user: User) -> dict:
     scores = report.get("all_scores", [])
     ranked = sorted(scores, key=lambda s: -(s["score"] if isinstance(s, dict) else s.score))
     names = [(s["skill_name"], s["score"]) if isinstance(s, dict) else (s.skill_name, s.score) for s in ranked]
-    today = date.today()
+    today = datetime.now(timezone.utc).date()  # daily answers are recorded by UTC date
     days = {r.day for r in db.query(DailyAttempt.day).filter(DailyAttempt.user_id == user.id).all()}
     days = {date.fromisoformat(d) for d in days}
-    streak = _streak(days, today)
+    streak = current_streak(days, today)
     points = sum(r[0] for r in db.query(DailyAttempt.points).filter(DailyAttempt.user_id == user.id).all())
     recommendations = recommend_roles(scores)[:3]
     return {

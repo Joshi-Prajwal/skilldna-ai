@@ -5,12 +5,13 @@ streak and recent results. It never reads documents. Nothing is used when the us
 "let the assistant use my progress" off in their profile.
 """
 import math
-from datetime import date, timedelta
+from datetime import datetime, timezone, date, timedelta
 
 from sqlalchemy.orm import Session
 
 from app.models.db_models import User
-from app.services.profile import effective_role, _streak
+from app.services.daily_engine import current_streak
+from app.services.profile import effective_role
 from app.services.roadmap import _pretty
 from app.services.scoring_engine import build_report
 from app.models.db_models import DailyAttempt, InterviewSession, MockSession
@@ -86,7 +87,7 @@ def assistant_context(db: Session, user: User) -> dict | None:
         "gaps": [_pretty(n) for n, s in reversed(names) if s < 60][:3],
         "next_task": next_task(plan),
         "phase_test": (ready_phase_test(plan) or None) and ready_phase_test(plan) + 1,
-        "streak": _streak(days, date.today()),
+        "streak": current_streak(days, datetime.now(timezone.utc).date()),
         "last_mock_score": round((last_mock.result or {}).get("score", 0)) if last_mock and last_mock.result else None,
         "last_interview": round(last_interview.overall) if last_interview and last_interview.overall is not None else None,
         "plan": plan,

@@ -188,3 +188,28 @@ def test_the_profile_lists_each_document_with_the_name_read_and_whether_it_was_c
     assert statuses.get("Priya Nair") == "processed" or statuses.get("Priya Nair") == "superseded"
     assert statuses.get("Rahul Patel") == "name_mismatch"
     assert all("raw_text" not in d for d in docs)
+
+
+def test_the_profile_streak_counts_days_in_utc_like_the_daily_challenge(monkeypatch):
+    """A server whose local date is ahead of UTC used to show a streak of 0."""
+    from datetime import datetime, timedelta, timezone
+
+    from app.database import SessionLocal
+    from app.models.db_models import DailyAttempt
+    from app.services import profile
+
+    uid, headers = _account()
+    today = datetime.now(timezone.utc).date()
+    with SessionLocal() as db:
+        db.add(DailyAttempt(user_id=uid, day=(today - timedelta(days=1)).isoformat(), challenge_id="t",
+                            skill="SQL", answer_index=0, correct=True, points=10))
+        db.commit()
+
+    class AheadOfUtc(date):
+        @classmethod
+        def today(cls):
+            return today + timedelta(days=1)
+
+    monkeypatch.setattr(profile, "date", AheadOfUtc)
+    assert client.get("/profile", headers=headers).json()["stats"]["streak"] == 1
+
