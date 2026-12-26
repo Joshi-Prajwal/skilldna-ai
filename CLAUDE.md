@@ -44,8 +44,8 @@ This is someone else's project, worked on locally. The rules below are not optio
   497 passed, 15 skipped (512 collected); frontend 319 tests. The other 10 skips are the
   PostgreSQL-only tests.
 - No Docker and no PostgreSQL on this machine. `scripts/test_postgres.sh`, the
-  compose file, the Dockerfile start command and the `backend-postgres` CI job
-  have never been run. Say so whenever a change depends on them.
+  compose file and the Dockerfile start command have never been run; the
+  `backend-postgres` CI job runs on GitHub. Say so whenever a change depends on them.
 - Schema changes need an Alembic migration (`alembic revision --autogenerate`
   from `backend/`, then review the file). Tests build tables with `create_all`;
   run `DB_BOOTSTRAP=migrate` with a temp `DATABASE_URL` to test on migrations.
