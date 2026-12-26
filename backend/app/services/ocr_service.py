@@ -292,6 +292,12 @@ def extract_text_from_pdf_with_ocr_fallback(file_path: str) -> str:
             pix = page.get_pixmap(matrix=matrix)
             image = Image.open(io.BytesIO(pix.tobytes("png")))
             text_chunks.append(_ocr_image(image))
+    except ValueError:
+        # OCR is not available. A short PDF can still carry real text: use it
+        # rather than throwing it away and asking for Tesseract.
+        if direct_text.strip():
+            return direct_text
+        raise
     finally:
         doc.close()
     return "\n".join(text_chunks)
