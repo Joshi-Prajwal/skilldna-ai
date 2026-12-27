@@ -52,7 +52,7 @@ await r.step("a wrong password is refused with a clear message", async () => {
 
 await r.step("the right password signs back in to the same data", async () => {
   const pw = await page.$$('input[type="password"]');
-  await pw[0].click({ clickCount: 3 });
+  await pw[0].click({ count: 3 });
   await pw[0].type(password);
   await clickButton(page, "Sign in");
   await page.waitForFunction(() => location.hash === "#/app", { timeout: 20000 });

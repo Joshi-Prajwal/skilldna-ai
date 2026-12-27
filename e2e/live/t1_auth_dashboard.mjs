@@ -30,7 +30,7 @@ await r.step("login: wrong Gmail shows a clear message", async () => {
 
 await r.step("login: weak password lists the rules still missing", async () => {
   await page.evaluate(() => { const i = document.querySelector('input[type="email"]'); i.value = ""; });
-  await page.click('input[type="email"]', { clickCount: 3 });
+  await page.click('input[type="email"]', { count: 3 });
   await page.type('input[type="email"]', "live.person@gmail.com");
   const pw = await page.$$('input[type="password"]');
   await pw[0].type("abc");
