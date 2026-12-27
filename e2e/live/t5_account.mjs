@@ -79,6 +79,7 @@ await r.step("the dashboard does not repeat the same request on reload", async (
   await clickButton(page, "Sign in");
   await page.waitForFunction(() => location.hash === "#/app", { timeout: 20000 });
   await waitText(page, "Welcome back");
+  await sleep(3000); // let the first load finish, or its requests get counted too
   const counts = {};
   page.on("request", (req) => { const u = new URL(req.url()).pathname; if (/^\/(report|plan\/history|daily\/history|mock\/sessions|profile)$/.test(u)) counts[u] = (counts[u] || 0) + 1; });
   await page.reload({ waitUntil: "networkidle0" });

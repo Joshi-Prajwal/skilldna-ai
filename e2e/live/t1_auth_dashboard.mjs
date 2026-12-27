@@ -57,8 +57,8 @@ await r.step("dashboard shows the practice cards and the honest note", async () 
 await r.step("a matching resume is counted", async () => {
   const inputs = await fileInputs(page);
   await inputs[0].uploadFile(FIXTURES.myResume);
-  await waitText(page, "Found");
-  await waitText(page, "Counted");
+  // wait for this upload's own result: words like "counted" are already on the page
+  await page.waitForFunction(() => /Found \d+ skill/.test(document.querySelector("article[aria-label^='Resume']")?.innerText || ""), { timeout: 20000 });
 }, page);
 
 await r.step("the same resume again is not counted twice", async () => {

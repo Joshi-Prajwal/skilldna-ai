@@ -75,7 +75,7 @@ await r.step(
       const rect = logo.getBoundingClientRect();
       const style = window.getComputedStyle(logo);
       const textContent = logo.textContent || "";
-      const dot = logo.querySelector(".bg-helix-teal");
+      const dot = logo.querySelector('span[aria-hidden="true"]');
       const dotRect = dot ? dot.getBoundingClientRect() : null;
       const dotStyle = dot ? window.getComputedStyle(dot) : null;
 
@@ -126,6 +126,7 @@ await r.step(
   async () => {
     const navItems = [
       { label: "Dashboard", hash: "#/app" },
+      { label: "Report", hash: "#/app/report" },
       { label: "Improve plan", hash: "#/app/plan" },
       { label: "Daily challenge", hash: "#/app/daily" },
       { label: "Practice", hash: "#/app/mock" },
@@ -176,7 +177,7 @@ await r.step(
           if (!activeLink) return false;
           const classes = [...activeLink.classList];
           const isPill =
-            classes.includes("rounded-full") &&
+            classes.includes("rounded-pill") &&
             classes.includes("bg-ink") &&
             classes.includes("text-paper");
           const hasAriaCurrent = activeLink.getAttribute("aria-current") === "page";
@@ -201,9 +202,9 @@ await r.step(
       if (!activeState) {
         throw new Error(`Active link "${item.label}" not found in header nav`);
       }
-      if (!activeState.classes.includes("rounded-full")) {
+      if (!activeState.classes.includes("rounded-pill")) {
         throw new Error(
-          `Active link "${item.label}" missing rounded-full: ${activeState.classes.join(" ")}`
+          `Active link "${item.label}" missing rounded-pill: ${activeState.classes.join(" ")}`
         );
       }
       if (!activeState.classes.includes("bg-ink")) {
@@ -239,7 +240,7 @@ await r.step(
     }
 
     await page.screenshot({ path: `${SHOTS}/t8-02-nav-links.png` });
-    return "All 5 navigation links verified with active pill styling and URL updates";
+    return "All 6 navigation links verified with active pill styling and URL updates";
   },
   page
 );
@@ -248,9 +249,9 @@ await r.step(
 // Test 3: Verify the right-aligned Avatar is visible and contains the initial
 // --------------------------------------------------------------------------
 await r.step(
-  "Test 3: circular avatar on the far right contains the user's initial ('A')",
+  "Test 3: the round account button on the far right shows the user's initial and opens the menu",
   async () => {
-    const avatarSelector = 'header [data-testid="user-avatar"], header a[aria-label="Your profile"]';
+    const avatarSelector = 'header [data-testid="user-avatar"]';
 
     // 1. Explicit wait for the avatar element
     await page.waitForSelector(avatarSelector, { visible: true, timeout: 10000 });
@@ -294,8 +295,9 @@ await r.step(
     }
 
     // Verify initial
-    if (avatarDetails.text !== "A") {
-      throw new Error(`Expected avatar to display initial "A", found: "${avatarDetails.text}"`);
+    const initial = ACCOUNT_NAME.trim().charAt(0).toUpperCase();
+    if (avatarDetails.text !== initial) {
+      throw new Error(`Expected avatar to display initial "${initial}", found: "${avatarDetails.text}"`);
     }
 
     // Verify perfectly round (equal width and height within subpixel tolerance)
@@ -338,8 +340,9 @@ await r.step(
       );
     }
 
-    // Click the avatar and verify it navigates to profile
+    // The button opens the account menu; Profile is inside it
     await page.click(avatarSelector);
+    await page.click('[role="menu"] a[href="#/app/profile"]');
     await page.waitForFunction(
       () => location.hash.replace(/\/$/, "") === "#/app/profile",
       { timeout: 10000 }
