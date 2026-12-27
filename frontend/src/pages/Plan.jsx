@@ -143,7 +143,7 @@ export default function Plan() {
             </select>
         </PageHeader>
 
-        {error && <p className="text-signal-coral text-sm font-mono">{error}</p>}
+        {error && <p className="text-gap-text text-sm font-mono">{error}</p>}
         {loading && !plan && <SkeletonLines lines={5} />}
 
         <div className="grid items-start gap-4 md:grid-cols-2">
@@ -187,7 +187,7 @@ export default function Plan() {
                 <div className="flex flex-wrap gap-2">
                   <span className="text-xs text-ink-soft mr-1 self-center">Strengths:</span>
                   {plan.strengths_to_leverage.map((s) => (
-                    <span key={s} className="font-mono text-xs px-3 py-1 rounded-full bg-helix-teal/10 text-helix-teal">{s}</span>
+                    <span key={s} className="font-mono text-xs px-3 py-1 rounded-full bg-helix-teal/10 text-github-text">{s}</span>
                   ))}
                 </div>
               )}
@@ -226,7 +226,7 @@ export default function Plan() {
                   </div>
                   {isLearning && phase.status === "locked" && (
                     <Card tone="coral" className="flex items-start gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-signal-coral/10 text-signal-coral"><Icon name="lock" className="h-4 w-4" /></span>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-signal-coral/10 text-gap-text"><Icon name="lock" className="h-4 w-4" /></span>
                       <div className="text-sm">
                         <p className="font-medium">This phase is locked</p>
                         <p className="mt-1 text-ink-soft">{phase.locked_reason}</p>
@@ -234,13 +234,13 @@ export default function Plan() {
                     </Card>
                   )}
                   {isLearning && phase.test && phase.test.passed && (
-                    <p className="text-sm text-helix-teal">✓ Phase test passed ({Math.round(phase.test.best_score)}%)</p>
+                    <p className="text-sm text-github-text">✓ Phase test passed ({Math.round(phase.test.best_score)}%)</p>
                   )}
                   {pi === plan.phases.length - 1 && (
                     <div className="rounded-xl border border-dashed border-line p-4 text-sm">
-                      <Link to="/app/mock" className="text-helix-teal underline underline-offset-4">Start a mock test or interview</Link>
+                      <Link to="/app/mock" className="text-github-text underline underline-offset-4">Start a mock test or interview</Link>
                       {" · "}
-                      <Link to="/app/daily" className="text-helix-teal underline underline-offset-4">Today's daily challenge</Link>
+                      <Link to="/app/daily" className="text-github-text underline underline-offset-4">Today's daily challenge</Link>
                     </div>
                   )}
                   {isLearning && phase.status !== "locked" && phaseItems.map((item) => (
@@ -276,7 +276,7 @@ export default function Plan() {
                 </span>
                 <span className="text-right">
                   <span className="block font-display">{Math.round(row.overall_score)}/100</span>
-                  <span className="block font-mono text-xs text-helix-teal">{Math.round(row.progress_percent)}% done</span>
+                  <span className="block font-mono text-xs text-github-text">{Math.round(row.progress_percent)}% done</span>
                 </span>
               </li>
             ))}
@@ -299,7 +299,7 @@ function SkillCard({ item, open, onToggleOpen, onToggleTask }) {
           <p className="text-xs text-ink-soft mt-1">{item.why}</p>
         </div>
         <div className="flex items-center gap-3 text-xs font-mono">
-          <span className={`px-2.5 py-1 rounded-full ${item.status === "missing" ? "bg-signal-coral/10 text-signal-coral" : "bg-helix-violet/10 text-helix-violet"}`}>{statusLabel}</span>
+          <span className={`px-2.5 py-1 rounded-full ${item.status === "missing" ? "bg-signal-coral/10 text-gap-text" : "bg-helix-violet/10 text-resume-text"}`}>{statusLabel}</span>
           <span className="text-ink-soft">{doneCount}/{item.tasks.length} tasks · {item.hours_estimate}h</span>
           <span aria-hidden>{open ? "−" : "+"}</span>
         </div>
@@ -336,7 +336,7 @@ function SkillCard({ item, open, onToggleOpen, onToggleTask }) {
                     <div className="ml-7 mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
                       {task.videos.map((v) => (
                         <a key={v.url} href={v.url} target="_blank" rel="noopener noreferrer"
-                          className="text-helix-teal underline underline-offset-4">▶ {v.title}</a>
+                          className="text-github-text underline underline-offset-4">▶ {v.title}</a>
                       ))}
                     </div>
                   )}
@@ -355,7 +355,7 @@ function SkillCard({ item, open, onToggleOpen, onToggleTask }) {
             <ul className="space-y-1 text-sm">
               {item.resources.map((r) => (
                 <li key={r.url}>
-                  <a href={r.url} target="_blank" rel="noopener noreferrer" className="text-helix-teal underline underline-offset-4">{r.name}</a>
+                  <a href={r.url} target="_blank" rel="noopener noreferrer" className="text-github-text underline underline-offset-4">{r.name}</a>
                 </li>
               ))}
             </ul>
@@ -370,7 +370,7 @@ function SkillCard({ item, open, onToggleOpen, onToggleTask }) {
                 Score: {item.progress.baseline_score ?? "–"} at start
                 {item.progress.current_score != null && <> → {item.progress.current_score} now</>}
                 {item.progress.score_change != null && (
-                  <span className={item.progress.score_change > 0 ? "text-helix-teal" : "text-ink-soft"}>
+                  <span className={item.progress.score_change > 0 ? "text-github-text" : "text-ink-soft"}>
                     {" "}({item.progress.score_change > 0 ? "+" : ""}{item.progress.score_change})
                   </span>
                 )}

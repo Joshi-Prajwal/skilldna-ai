@@ -291,7 +291,6 @@ its data and uploaded files.
 - Rate limits and lockouts are kept in memory, per process, and reset on restart. Signing out does not
   revoke a token.
 - Free-tier hosting sleeps when idle; the first visit then takes a while.
-- Some small labels on the plan, daily and profile pages have low colour contrast.
 
 ## Tests
 
@@ -313,7 +312,7 @@ CI also builds both Docker images and checks the backend's `/health`. Browser ch
 - Self-service account deletion
 - Token revocation and a shared store for rate limits
 - Checking that the GitHub account belongs to the user
-- Finishing the redesign of the plan, daily and profile pages, including contrast
+- Finishing the redesign of the plan, daily and profile pages
 
 ## Contributing
 

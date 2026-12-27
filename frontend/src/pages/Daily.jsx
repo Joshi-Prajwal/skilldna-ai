@@ -168,7 +168,7 @@ export default function Daily() {
           </div>
         )}
 
-        {error && <p className="text-signal-coral text-sm font-mono">{error}</p>}
+        {error && <p className="text-gap-text text-sm font-mono">{error}</p>}
 
         {today && (
           <section className="rounded-2xl border border-line bg-surface p-6 space-y-5">
@@ -228,7 +228,7 @@ export default function Daily() {
 
             {result && (
               <Appear y={10} className="rounded-xl bg-paper border border-line p-4 space-y-2">
-                <p className={`font-display font-medium ${result.correct ? "text-helix-teal" : "text-signal-coral"}`}>
+                <p className={`font-display font-medium ${result.correct ? "text-github-text" : "text-gap-text"}`}>
                   {result.correct ? `Correct · +${result.points} points` : "Not this time"}
                 </p>
                 {isText && result.accepted && (
@@ -250,7 +250,7 @@ export default function Daily() {
             <span>Email me an evening reminder on days I have not answered yet. Off unless you turn it on.</span>
           </label>
           {notifyPermission === "default" && (
-            <button type="button" onClick={enableBrowserReminders} className="text-sm text-helix-teal underline underline-offset-4">
+            <button type="button" onClick={enableBrowserReminders} className="text-sm text-github-text underline underline-offset-4">
               Allow browser notifications
             </button>
           )}
@@ -269,7 +269,7 @@ export default function Daily() {
               <li key={`${d.day}-${d.skill}`} className="py-2 flex justify-between gap-4">
                 <span className="font-mono text-xs text-ink-soft">{formatDate(d.day)}</span>
                 <span>{d.skill}</span>
-                <span className={d.correct ? "text-helix-teal" : "text-signal-coral"}>{d.correct ? `+${d.points}` : "missed"}</span>
+                <span className={d.correct ? "text-github-text" : "text-gap-text"}>{d.correct ? `+${d.points}` : "missed"}</span>
               </li>
             ))}
           </ul>

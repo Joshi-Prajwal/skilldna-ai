@@ -77,18 +77,18 @@ export default function Profile() {
       <ScrollProgress />
       <AppHeader width="page" />
       <main className="mx-auto max-w-4xl space-y-8 px-6 py-10 md:px-10">
-        {error && <p className="text-sm text-signal-coral">{error}</p>}
+        {error && <p className="text-sm text-gap-text">{error}</p>}
         {!profile && !error && <SkeletonLines lines={6} />}
 
         {profile && (
           <>
             <Appear>
               <section className="space-y-3">
-                <p className="font-mono text-xs uppercase tracking-[0.2em] text-helix-teal">Profile</p>
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-github-text">Profile</p>
                 <h1 className="font-display text-3xl font-medium tracking-tight">{profile.name}</h1>
                 <p className="font-mono text-xs text-ink-soft">{profile.email}</p>
                 <div className="rounded-2xl border border-helix-teal/40 bg-helix-teal/5 px-5 py-4">
-                  <p className="font-mono text-[11px] uppercase tracking-widest text-helix-teal">Be honest with yourself</p>
+                  <p className="font-mono text-[11px] uppercase tracking-widest text-github-text">Be honest with yourself</p>
                   <p className="mt-1 font-display text-lg">{profile.motto}</p>
                 </div>
               </section>
@@ -154,7 +154,7 @@ export default function Profile() {
                   <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">Achievements</p>
                   <div className="grid gap-3 md:grid-cols-2">
                     {profile.achievements.map((a) => (
-                      <div key={a.id} className={`flex items-start gap-3 rounded-2xl border p-4 ${a.earned ? "border-helix-teal/50 bg-helix-teal/5" : "border-line bg-surface opacity-70"}`}>
+                      <div key={a.id} className={`flex items-start gap-3 rounded-2xl border p-4 ${a.earned ? "border-helix-teal/50 bg-helix-teal/5" : "border-line bg-surface"}`}>
                         <span aria-hidden="true" className="text-lg">{a.earned ? "◆" : "◇"}</span>
                         <div>
                           <p className="font-display text-sm font-medium">{a.title}</p>

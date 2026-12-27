@@ -38,7 +38,7 @@ export default function PhaseTest({ index, role, mode = "gap", onPassed }) {
     }
   }
 
-  if (error && !data) return <p className="text-sm text-signal-coral">{error}</p>;
+  if (error && !data) return <p className="text-sm text-gap-text">{error}</p>;
   if (!data) return <SkeletonLines lines={4} />;
 
   const allAnswered = data.questions.every((q) => answers[q.id] !== undefined);
@@ -78,12 +78,12 @@ export default function PhaseTest({ index, role, mode = "gap", onPassed }) {
         </fieldset>
       ))}
 
-      {error && <p className="text-sm text-signal-coral">{error}</p>}
+      {error && <p className="text-sm text-gap-text">{error}</p>}
 
       {result && (
         <div
           role="status"
-          className={`rounded-xl border px-4 py-3 text-sm ${result.passed ? "border-helix-teal/50 text-helix-teal" : "border-signal-coral/50 text-signal-coral"}`}
+          className={`rounded-xl border px-4 py-3 text-sm ${result.passed ? "border-helix-teal/50 text-github-text" : "border-signal-coral/50 text-gap-text"}`}
         >
           {result.passed
             ? `Passed with ${result.score}%. ${result.unlocked_next ? "The next phase is now open." : ""}`

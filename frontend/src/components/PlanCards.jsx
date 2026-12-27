@@ -11,7 +11,7 @@ export function SkillsToImproveCard({ improve, onOpen }) {
   return (
     <Card as="section" className="flex flex-col gap-4" aria-label="Skills to improve">
       <div>
-        <p className="font-mono text-[11px] uppercase tracking-widest text-helix-teal">From your evidence</p>
+        <p className="font-mono text-[11px] uppercase tracking-widest text-github-text">From your evidence</p>
         <p className="mt-1 font-display text-lg font-medium">Skills to improve</p>
         <p className="mt-1 text-xs text-ink-soft">
           {items.length === 0
@@ -31,7 +31,7 @@ export function SkillsToImproveCard({ improve, onOpen }) {
             )}
             <p className="mt-1 text-xs text-ink-soft">{item.reason}</p>
             {item.next_task && (
-              <p className="mt-2 text-xs"><span className="text-helix-teal">Next:</span> {item.next_task}</p>
+              <p className="mt-2 text-xs"><span className="text-github-text">Next:</span> {item.next_task}</p>
             )}
             {item.locked ? (
               <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-soft">
@@ -39,7 +39,7 @@ export function SkillsToImproveCard({ improve, onOpen }) {
               </p>
             ) : (
               <button type="button" onClick={() => onOpen(item.key)}
-                className="mt-2 text-xs font-medium text-helix-teal underline underline-offset-4">
+                className="mt-2 text-xs font-medium text-github-text underline underline-offset-4">
                 Open this skill
               </button>
             )}
@@ -55,7 +55,7 @@ export function LearnCard({ roles, value, onChange, onBuild, mode, onBack, curre
   return (
     <Card as="section" className="flex flex-col gap-4" aria-label="Learn a role from scratch">
       <div>
-        <p className="font-mono text-[11px] uppercase tracking-widest text-helix-violet">Start from zero</p>
+        <p className="font-mono text-[11px] uppercase tracking-widest text-resume-text">Start from zero</p>
         <p className="mt-1 font-display text-lg font-medium">Learn a role</p>
         <p className="mt-1 text-xs text-ink-soft">
           The full roadmap for a role, from scratch: every skill, its phases, notes, videos and tests.
