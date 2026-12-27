@@ -303,7 +303,7 @@ cd backend && python -m pytest -q
 cd frontend && npm test -- --run && npm run lint && npm run build
 ```
 
-At 3.0.0 there are 512 backend tests and 319 frontend tests. Without Tesseract and PostgreSQL, 15 of
+At 3.0.0 there are 512 backend tests and 320 frontend tests. Without Tesseract and PostgreSQL, 15 of
 the backend tests are skipped. CI runs the suite on SQLite and again on PostgreSQL, both with Tesseract.
 CI also builds both Docker images and checks the backend's `/health`. Browser checks are in
 [e2e](e2e/README.md); they are run by hand, not in CI.
