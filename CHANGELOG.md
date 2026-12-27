@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+Fixes from an audit of the published repository ([report](docs/AUDIT_REPORT.md)).
+
+- **Security:** dependencies with known vulnerabilities upgraded (backend and frontend). The backend
+  container runs as a non-root user, and CI builds both images and checks `/health`.
+- **Fixed:** uploading the same file again no longer shows "Could not read". The browser check scripts
+  crashed on Windows, raced the app or expected the old header.
+- **Docs:** certificate confidence range, privacy and limitation notes, missing settings, and the
+  frontend README.
+- **Accessibility:** low-contrast text on the plan, daily and profile pages now uses the readable shades.
+- Unused assets, dependencies and a lint warning removed.
+
 ## 3.0.0 - 2026-12-27
 
 First public release.

@@ -191,5 +191,6 @@ gitleaks git .
 
 ## Not verified
 
-This guide was written from the hosts' documentation. No service has been created, nothing has
-been deployed, and the Docker image has not been built or run.
+This guide was written from the hosts' documentation. No service has been created and nothing has
+been deployed. CI builds the Docker image, starts it and checks `/health`, on SQLite only and not on
+Render.

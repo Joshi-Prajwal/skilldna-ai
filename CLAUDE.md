@@ -37,18 +37,17 @@ Setup is in the README. These notes are from the maintainer's Windows machine.
 
 - Backend tests run from `backend/` using the virtualenv at `backend/.venv`
   (activate it, or call `.venv/Scripts/python -m pytest -q` on Windows).
-- This machine has Python 3.14 only. The pinned `pydantic==2.9.2` and
-  `Pillow==10.4.0` have no 3.14 wheels, so the local venv uses newer versions of
-  those two. `requirements.txt` is unchanged.
+- This machine's local venv is Python 3.14. The pinned `pydantic==2.9.2` has no
+  3.14 wheel, so that venv uses a newer pydantic.
 - `backend/tests/conftest.py` points the test database at the platform temp
   directory (the test modules' own `/tmp` default does not open on Windows) and
   removes the file afterwards. A `DATABASE_URL` set in the environment still wins.
 - Tesseract is not installed here: 5 OCR tests skip. Baseline on this machine:
-  497 passed, 15 skipped (512 collected); frontend 319 tests. The other 10 skips are the
+  497 passed, 15 skipped (512 collected); frontend 320 tests. The other 10 skips are the
   PostgreSQL-only tests.
-- No Docker and no PostgreSQL on this machine. `scripts/test_postgres.sh`, the
-  compose file and the Dockerfile start command have never been run; the
-  `backend-postgres` CI job runs on GitHub. Say so whenever a change depends on them.
+- No Docker and no PostgreSQL on this machine. CI runs the PostgreSQL tests and builds
+  and starts the images. `scripts/test_postgres.sh` and the compose file have never
+  been run. Say so whenever a change depends on them.
 - Schema changes need an Alembic migration (`alembic revision --autogenerate`
   from `backend/`, then review the file). Tests build tables with `create_all`;
   run `DB_BOOTSTRAP=migrate` with a temp `DATABASE_URL` to test on migrations.
