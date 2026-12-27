@@ -24,4 +24,24 @@ describe("UploadCard", () => {
 
     expect(await screen.findByText(message)).toBeInTheDocument();
   });
+
+  it("does not call a repeated file unreadable", async () => {
+    const message = "This file is already on your profile, so it was not counted again.";
+    render(
+      <UploadCard
+        title="Resume"
+        points={12}
+        accept="application/pdf"
+        onSubmit={vi.fn().mockResolvedValue({ status: "duplicate", error_message: message })}
+      />,
+    );
+
+    fireEvent.change(document.querySelector('input[type="file"]'), {
+      target: { files: [new File(["cv"], "cv.pdf", { type: "application/pdf" })] },
+    });
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "Resume: Counted" })).toBeInTheDocument();
+    expect(screen.queryByText("Could not read")).not.toBeInTheDocument();
+  });
 });

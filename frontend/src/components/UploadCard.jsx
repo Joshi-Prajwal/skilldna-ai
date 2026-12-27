@@ -49,7 +49,8 @@ export default function UploadCard({
   const meta = sourceMeta(source);
 
   const finish = (ok, resultStatus, text) => {
-    setStatus(ok ? "done" : NOT_COUNTED.has(resultStatus) ? "not_counted" : "error");
+    // A repeat of a counted file is not a failure: the first copy still counts.
+    setStatus(ok || resultStatus === "duplicate" ? "done" : NOT_COUNTED.has(resultStatus) ? "not_counted" : "error");
     setMessage(text);
   };
 
